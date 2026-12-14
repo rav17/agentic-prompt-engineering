@@ -1,6 +1,6 @@
 # Strands vs. LangGraph: choose by control boundary
 
-This lesson compares the pinned stack in this repository: Strands Agents 1.69.0 and LangGraph 1.3.3 with LangChain 1.6.0. API behavior was checked against local verification and offline tests on 2026-12-12; official docs checked 2026-12-13. Examples are original; no framework code is claimed tested here beyond the linked cache runners.
+This lesson compares the pinned stack in this repository: Strands Agents 1.69.0 and LangGraph 1.3.3 with LangChain 1.6.0. API behavior was checked against local verification and offline tests on 2026-12-12, and the installed package signatures were introspected on 2026-12-13 (see the two framework guides). The official docs pages were not re-fetched in this revision. Examples are original; no framework code is claimed tested here beyond the linked cache runners.
 
 ## 1. Why it matters for agents
 
@@ -133,7 +133,7 @@ LangGraph is a reasonable initial choice because explicit state, conditional edg
 
 ## 10. Sources
 
-Official docs checked **2026-12-13**. Version-specific claims also use the repository's [verification log](../reference/verification-log.md) and tests.
+The official docs below were **not re-fetched in this revision**. Version-specific claims use the repository's [verification log](../reference/verification-log.md) and tests.
 
 - [Strands Python quickstart](https://strandsagents.com/docs/user-guide/sdk/quickstart/python/)
 - [Strands agent loop](https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/)

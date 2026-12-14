@@ -1,6 +1,6 @@
 # Strands Agents: framework guide
 
-This guide follows the repository pins (Python 3.12; `strands-agents==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0`). Pin-specific behavior below was checked against the local verification log and offline tests on 2026-12-12; official documentation links were checked on 2026-12-13. Snippets marked **illustrative** are API teaching fragments, not standalone tested programs. The offline caching example and memory integration test are runnable evidence.
+This guide follows the repository pins (Python 3.12; `strands-agents==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0`). Pin-specific behavior below was checked against the local verification log and offline tests on 2026-12-12. On 2026-12-13 the installed 1.69.0 package was introspected to confirm the `Agent` arguments (`context_manager`, `conversation_manager`, `session_manager`, `hooks`, `structured_output_model`), `StructuredOutputException`, `CacheConfig(strategy="auto")`, `Swarm`, `GraphBuilder` and the `SlidingWindowConversationManager` default `window_size` of 40. The official documentation pages listed in the sources were not re-fetched in this revision. Snippets marked **illustrative** are API teaching fragments, not standalone tested programs. The offline caching example and memory integration test are runnable evidence.
 
 ## 1. Why it matters for agents
 
@@ -273,7 +273,7 @@ Use a stable system prefix with “status lookup only; never change payment or o
 
 ## 10. Sources
 
-Official pages below were checked **2026-12-13**. Version-specific signatures are constrained by the repository's installed pins, `docs/reference/verification-log.md`, and offline tests; pages may describe newer releases.
+The official pages below were **not re-fetched in this revision**. Version-specific signatures are constrained by the repository's installed pins, `docs/reference/verification-log.md`, and offline tests; pages may describe newer releases.
 
 - [Strands Python quickstart](https://strandsagents.com/docs/user-guide/sdk/quickstart/python/)
 - [Strands agent loop](https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/)

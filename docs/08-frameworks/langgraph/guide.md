@@ -1,6 +1,6 @@
 # LangGraph and LangChain: framework guide
 
-This guide follows the repository pins (Python 3.12; `langgraph==1.3.3`, `langchain==1.6.0`, `langchain-core==1.9.4`, `langchain-aws==1.10.3`, `langgraph-checkpoint-aws==1.3.2`). APIs were checked against the local verification log and offline tests on 2026-12-12; official docs were checked on 2026-12-13. Code marked **illustrative** is not a standalone tested program. The prompt-caching example linked in section 7 is tested offline.
+This guide follows the repository pins (Python 3.12; `langgraph==1.3.3`, `langchain==1.6.0`, `langchain-core==1.9.4`, `langchain-aws==1.10.3`, `langgraph-checkpoint-aws==1.3.2`). APIs were checked against the local verification log and offline tests on 2026-12-12. On 2026-12-13 the installed packages were introspected to confirm the `create_agent` arguments (`response_format`, `middleware`, `checkpointer`, `store`), the middleware names, the `BedrockPromptCachingMiddleware` signature, `AgentCoreMemorySaver(checkpoint_format=...)`, the keyword-only `AgentCoreMemoryStore(memory_id=...)` and the `ChatBedrockConverse` fields. The official docs pages listed in the sources were not re-fetched in this revision. `create_react_agent` still imports in the pinned version, but the guide treats it as deprecated. Code marked **illustrative** is not a standalone tested program. The prompt-caching example linked in section 7 is tested offline.
 
 ## 1. Why it matters for agents
 
@@ -270,7 +270,7 @@ Define `State` with messages and a validated routing result. Let `create_agent` 
 
 ## 10. Sources
 
-Official pages below were checked **2026-12-13**. For signatures specific to the pinned runtime, use the repository's installed-package verification and offline tests in addition to current vendor docs.
+The official pages below were **not re-fetched in this revision**. For signatures specific to the pinned runtime, use the repository's installed-package verification and offline tests in addition to current vendor docs.
 
 - [LangChain agents / `create_agent`](https://docs.langchain.com/oss/python/langchain/agents)
 - [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
