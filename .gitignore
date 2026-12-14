@@ -13,3 +13,5 @@ learning materials/
 *.mp4
 *.vtt
 Coursera*.pdf
+# Live run reports (account-specific; may contain usage data)
+evals/live_results/

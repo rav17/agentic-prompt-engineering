@@ -23,7 +23,6 @@ from examples.m07_response_caching.cache import HashingEmbedder, ResponseCache, 
 from tools.cost_model import bedrock_cost
 from tools.live import model_id
 from tools.mocks import FakeBedrockRuntime
-from workforce.runtime import langchain_model
 
 SYSTEM = "Answer travel-policy questions in one sentence, using only company policy."
 TENANT_A = Scope(model_id=model_id(), prompt_version="policy-qa-v3", tenant="meridian-emea")
@@ -64,26 +63,27 @@ SETTINGS: list[tuple[str, dict[str, Any] | None]] = [
 ]
 
 
-def _model_for(fake: FakeBedrockRuntime):
-    model = langchain_model(fake)
-
-    def call(question: str) -> str:
-        return str(model.invoke([("system", SYSTEM), ("human", question)]).text)
-
-    return call
-
-
 def _responder(request: dict[str, Any]) -> dict[str, str]:
     question = request["messages"][-1]["content"][0]["text"]
     return {"text": ANSWERS[_TOPIC_OF[normalize(question)]]}
 
 
-def run_setting(options: dict[str, Any] | None) -> dict[str, Any]:
+def run_setting(options: dict[str, Any] | None, embedder_factory: Any = HashingEmbedder) -> dict[str, Any]:
+    """Run the workload once. Answers always come from the scripted fake, so false hits stay detectable.
+
+    ``embedder_factory`` lets a live run swap in a real embedding model while keeping the labelled answers.
+    """
+    from tools.mocks import langchain_bedrock_chat
+
     fake = FakeBedrockRuntime(responder=_responder)
-    call = _model_for(fake)
+    model = langchain_bedrock_chat(fake, model_id())  # always offline: only the embedder may be live
+
+    def call(question: str) -> str:
+        return str(model.invoke([("system", SYSTEM), ("human", question)]).text)
+
     cache = None
     if options is not None:
-        embedder = None if options.get("embedder") is False else HashingEmbedder()
+        embedder = None if options.get("embedder") is False else embedder_factory()
         cache = ResponseCache(
             embedder=embedder,
             threshold=options.get("threshold", 0.85),
@@ -106,8 +106,8 @@ def run_setting(options: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def sweep() -> list[dict[str, Any]]:
-    return [{"setting": name, **run_setting(options)} for name, options in SETTINGS]
+def sweep(embedder_factory: Any = HashingEmbedder) -> list[dict[str, Any]]:
+    return [{"setting": name, **run_setting(options, embedder_factory)} for name, options in SETTINGS]
 
 
 def main() -> None:
