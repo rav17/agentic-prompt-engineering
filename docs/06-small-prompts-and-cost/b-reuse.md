@@ -34,6 +34,8 @@ Strands usage can be read from `result.metrics.accumulated_usage`; LangChain exp
 
 **Trade-offs:** Cache keys must include the model/prompt version and all answer-affecting data such as tenant, permissions and freshness version. Semantic similarity is not authorization or factual equivalence. Invalidate sensitive and mutable results; do not cache tool side effects as if they were answers.
 
+**Runnable:** [`examples/m07_response_caching`](../../examples/m07_response_caching/README.md) applies these rules: scope-bound exact and semantic caching, a number guard, and a threshold sweep on a labelled set that counts false hits. It also includes break-even arithmetic for both prompt caching and response caching.
+
 ## 3. Template
 
 ```text

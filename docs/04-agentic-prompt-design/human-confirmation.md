@@ -214,7 +214,7 @@ from langchain.agents import create_agent
 agent = create_agent(model=model, tools=[cancel_order], system_prompt=SYSTEM_PROMPT_WITH_CONFIRMATION_BLOCK)
 ```
 
-The LangGraph guide describes routing writes through a human approval step and testing interruption and resumption. See the [Strands guide](../08-frameworks/strands/guide.md) and [LangGraph guide](../08-frameworks/langgraph/guide.md), and check the current framework documentation for built-in pause and resume features before building your own. Verify against your pinned versions.
+Both frameworks have built-in pause and resume at the tool call, verified against the pinned versions: Strands `event.interrupt()` in a `BeforeToolCallEvent` hook, resumed with an `interruptResponse` block, and LangChain `HumanInTheLoopMiddleware`, resumed with `Command(resume=...)`. [`examples/m04_human_approval`](../../examples/m04_human_approval/README.md) runs both on the same booking tool and shows the pause alone is not the control: the gateway still refuses a booking nobody approved. See also the [Strands guide](../08-frameworks/strands/guide.md) and [LangGraph guide](../08-frameworks/langgraph/guide.md).
 
 ## 8. Pitfalls
 - **A confirmation flag in the tool arguments.** The model controls it.

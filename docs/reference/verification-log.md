@@ -189,3 +189,16 @@ Notes on the Price List data:
 | Lambda zip packages: 250 MB unzipped; container images up to 10 GB, no layers | doc (AWS re:Post) | Confirmed |
 | CDK `aws_lambda.Function` `log_retention` is deprecated; use `log_group` | doc (CDK construct reference) | Confirmed |
 | The Module 11 CDK stack has not been synthesized (`aws-cdk-lib` is not installed) | none | Stated in the lesson |
+
+## Human approval and response caching (2026-12-14)
+
+| Fact | Method | Result |
+|---|---|---|
+| Strands `BeforeToolCallEvent.interrupt(name, reason, response)` pauses the agent; `AgentResult.stop_reason == "interrupt"` and `AgentResult.interrupts` hold the request; resume by calling the agent with `[{"interruptResponse": {"interruptId", "response"}}]` | introspect + offline run, `strands-agents` 1.69.0 | Confirmed |
+| Strands repository session managers (file, S3) save interrupt state; a new agent with the same `session_id` resumes it | introspect + offline run (`FileSessionManager`) | Confirmed for the file manager; S3 not run |
+| `event.cancel_tool = "..."` cancels the tool; the model receives an error tool result with that text | offline run | Confirmed |
+| LangChain `HumanInTheLoopMiddleware(interrupt_on={tool: {"allowed_decisions": [...]}})` pauses `create_agent` before the tool; resume with `Command(resume={"decisions": [...]})`; needs a checkpointer | introspect + offline run, `langchain` 1.6.0 | Confirmed |
+| Earlier claim that Strands human approval is application-level only | review | Wrong; corrected in `docs/08-frameworks/comparison.md` |
+| Titan Text Embeddings V2: model ID `amazon.titan-embed-text-v2:0` via `InvokeModel`; body `inputText`, `dimensions` (256, 512, 1024), `normalize`; response `embedding` | doc + AWS blog; request shape checked with botocore `Stubber` | Confirmed; not run live |
+| Prompt-cache break-even from the price snapshot: Claude Sonnet 5.5 pays off from the 2nd use of a prefix within the TTL; Nova Lite has no write charge | computed from `tools/pricing.yaml` (retrieved 2026-12-12) | Computed, not measured |
+| Embedding prices | not checked | Not in `tools/pricing.yaml`; break-even functions take lookup cost as an input |
