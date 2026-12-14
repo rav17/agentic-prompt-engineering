@@ -62,7 +62,7 @@ python -m evals.run_evals evals/prompts/case_studies/retail_naive.md evals/promp
 
 ## 7. Framework implementation
 
-Use the Strands AgentCore Memory session integration with actor-scoped retrieval and Bedrock prompt caching; the existing [offline Strands cache runner](../../examples/m07_bedrock_prompt_caching/strands_agent.py) and [framework tests](../../tests/test_framework_mocks.py) verify request construction, not retail policy quality. For a LangGraph version, map thread persistence and cross-session preferences separately as described in the [LangGraph guide](../08-frameworks/langgraph/guide.md) and [comparison](../08-frameworks/comparison.md). These links are implementation guidance, not a tested end-to-end retail application.
+Use the Strands AgentCore Memory session integration with actor-scoped retrieval and Bedrock prompt caching; the [offline Strands cache runner](../../examples/m07_bedrock_prompt_caching/strands_agent.py) and [framework tests](../../tests/test_framework_mocks.py) verify request construction, not retail policy quality. For a LangGraph version, map thread persistence and cross-session preferences separately as described in the [LangGraph guide](../08-frameworks/langgraph/guide.md) and [comparison](../08-frameworks/comparison.md). These links are implementation guidance, not a tested end-to-end retail application.
 
 ## 8. Lessons and safeguards
 

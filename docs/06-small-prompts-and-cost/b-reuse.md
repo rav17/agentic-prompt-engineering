@@ -10,7 +10,7 @@ Agents repeatedly send stable policy, tool definitions and sometimes the same an
 
 **What / how:** Keep stable reusable content first and dynamic content last. With Bedrock Converse, cacheable input is ordered `tools → system → messages`; place explicit `cachePoint` blocks only after an eligible cumulative prefix, or use a framework's supported automatic strategy. Bedrock documents a model-specific checkpoint minimum ranging from **512 to 4,096 tokens**, and a below-minimum checkpoint does not cache even though inference can succeed. Check the current model row; never use one universal threshold. Explicit-capable models have a maximum of **four checkpoints**. Many models support a **5-minute** TTL and some Claude models support **1 hour**; TTL resets on a successful cache hit. When checkpoints use different TTLs, longer-lived checkpoints must precede shorter-lived ones. All options depend on model/API. (AWS [cache rules and model table](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html), checked 2026-12-13.)
 
-**Effect / measurement:** The desired effect is a change from ordinary input tokens to cache-write and cache-read usage on repeated prefixes. Compare `inputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens`; total input is their sum, with `inputTokens` excluding cached tokens. Cache writes can have a higher rate than standard input; cache reads use another rate. Calculate the whole session with the current price snapshot. The existing [offline example ledger](../../examples/m07_bedrock_prompt_caching/ledger.md) is a generated **approx.** simulation, not live service evidence.
+**Effect / measurement:** The desired effect is a change from ordinary input tokens to cache-write and cache-read usage on repeated prefixes. Compare `inputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens`; total input is their sum, with `inputTokens` excluding cached tokens. Cache writes can have a higher rate than standard input; cache reads use another rate. Calculate the whole session with the current price snapshot. The [offline example ledger](../../examples/m07_bedrock_prompt_caching/ledger.md) is a generated **approx.** simulation, not live service evidence.
 
 **Trade-offs:** Explicit or implicit cache eligibility does not guarantee a hit. Prefix edits invalidate reuse; entries are server-local, can expire and cross-Region routing can increase writes. Batch inference does not support prompt caching. Longer-lived caching changes billing; check each model's supported TTL and rate.
 
@@ -24,7 +24,7 @@ cache_writes = usage.get("cacheWriteInputTokens", 0)
 total_input = uncached + cache_reads + cache_writes
 ```
 
-Strands usage can be read from `result.metrics.accumulated_usage`; LangChain exposes cache counters in `AIMessage.usage_metadata["input_token_details"]` for supported integrations. The repository's [unchanged caching lesson](../07-aws/bedrock/02-prompt-caching.md) has runnable framework examples.
+Strands usage can be read from `result.metrics.accumulated_usage`; LangChain exposes cache counters in `AIMessage.usage_metadata["input_token_details"]` for supported integrations. The [Bedrock prompt caching lesson](../07-aws/bedrock/02-prompt-caching.md) has offline framework examples you can run.
 
 ### <a id="technique-8-application-response-caching"></a>Technique 8 — Client-side or semantic response caching [LangGraph] [Any]
 
@@ -65,7 +65,7 @@ Cache stable tool schemas and policy, not private conversation state. The cache 
 
 ## 7. Framework snippets
 
-**Snippet status:** Both fragments are illustrative, depend on application-supplied values and are not tested verbatim; they make no AWS calls. Related runnable offline cache coverage is in the [Strands/LangChain mock tests](../../tests/test_framework_mocks.py) and [Converse cache example test](../../examples/m07_bedrock_prompt_caching/test_example.py); those exercise equivalent cache paths, not these exact fragments. The existing [Bedrock caching lesson](../07-aws/bedrock/02-prompt-caching.md) has runnable framework examples.
+**Snippet status:** Both fragments are illustrative, depend on application-supplied values and are not tested verbatim; they make no AWS calls. Related runnable offline cache coverage is in the [Strands/LangChain mock tests](../../tests/test_framework_mocks.py) and [Converse cache example test](../../examples/m07_bedrock_prompt_caching/test_example.py); those exercise equivalent cache paths, not these exact fragments. The [Bedrock prompt caching lesson](../07-aws/bedrock/02-prompt-caching.md) has offline framework examples you can run.
 
 **Strands — illustrative fragment, not tested as written**
 
@@ -116,18 +116,18 @@ Keep stable tool definitions and policy before the checkpoint. Move ticket IDs, 
 
 **Quiz**
 
-1. What do the three Converse input usage fields indicate?
-2. Does a cache checkpoint ensure a cache hit?
-3. What should store conversation state across process restarts?
+1. Every response shows `cacheWriteInputTokens` and none ever shows `cacheReadInputTokens`. Give two likely causes.
+2. To save money, a team wants one cached prefix shared by all tenants, with each tenant's own instructions inside it. What is wrong with this?
+3. Prompt caching is enabled, yet after the process restarts the agent has forgotten the conversation. Why, and what should hold the conversation?
 
-<details><summary>Answers</summary>
+<details>
+<summary>Answers</summary>
 
-1. `inputTokens` is uncached input; `cacheReadInputTokens` and `cacheWriteInputTokens` report cached reads and writes. Total input is their sum.
-2. No. Eligibility, an unchanged prefix, expiry and request routing affect hits.
-3. An application checkpointer/session store or a memory service selected for that persistence use case.
+1. The prefix changes between requests, for example a timestamp, a user ID or a per-user tool list sits before the checkpoint. Or the requests are further apart than the cache lifetime, or they reach a different server or Region that has no matching entry. Check that everything before the checkpoint is byte-for-byte identical, and look at the gaps between requests.
+2. A shared prefix must not carry anything tenant-specific, and cache sharing must not cross tenant or authorization boundaries. Keep the shared policy and tool definitions in the cached prefix, pass tenant-specific data in the dynamic part of the request, and accept a cache miss for it. Never delete an authorization rule to make a prefix reusable.
+3. A cache holds an eligible prefix for reuse. It is not conversation state, and it does not restore a session. Keep the conversation in an application checkpointer or session store, or in AgentCore Memory.
 
 </details>
-
 ## 10. Sources
 
 - [Amazon Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.

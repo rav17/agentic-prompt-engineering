@@ -22,5 +22,5 @@ All numerical service/model facts in these pages are sourced from primary docume
 
 ## Framework choices
 
-The snippets use current Strands and LangChain/LangGraph APIs as documented in the repository verification log, checked **2026-12-13**. For a concrete prompt-caching request and usage-field example, see [the existing Bedrock caching lesson](../07-aws/bedrock/02-prompt-caching.md).
+The snippets use current Strands and LangChain/LangGraph APIs as documented in the repository verification log, checked **2026-12-13**. For a concrete prompt-caching request and usage-field example, see the [Bedrock prompt caching lesson](../07-aws/bedrock/02-prompt-caching.md).
 
