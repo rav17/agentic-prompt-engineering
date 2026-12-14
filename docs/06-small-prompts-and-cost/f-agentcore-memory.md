@@ -16,7 +16,7 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 ### <a id="technique-26-choose-memory-strategies-deliberately"></a>Technique 26 — Choose memory strategies deliberately [AC-Memory]
 
-**What / how:** Select only the built-in semantic, user-preference, summary or episodic strategies that serve the product's memory contract. AgentCore permits at most **six strategies per memory** ([AgentCore Memory quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), checked 2026-12-13). Do not configure unused extraction strategies.
+**What / how:** Select only the built-in semantic, user-preference, summary or episodic strategies that serve the product's memory contract. AgentCore permits at most **six strategies per memory** ([AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13). Do not configure unused extraction strategies.
 
 **Effect / measure:** Count extracted records, relevant records returned, prompt tokens, extraction/consolidation model usage and storage/retrieval charges by strategy.
 
@@ -24,7 +24,7 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 ### <a id="technique-27-tune-memory-retrieval"></a>Technique 27 — Tune retrieval breadth and score [AC-Memory] [Strands]
 
-**What / how:** Use a specific search query, relevant strategy filter, and bounded `topK`/`relevanceScore`. AgentCore `RetrieveMemoryRecords` accepts namespace selection and search criteria; the API permits `topK` up to **100**, while the verified Strands and Harness integrations default to **10**. Set it explicitly rather than assuming a service-wide default. The repository's Strands `RetrievalConfig` exposes `top_k`, `relevance_score`, `strategy_id` and optional `initialization_query`. (AWS [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) and [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html), checked 2026-12-13; integration defaults in [verification log](../reference/verification-log.md), checked 2026-12-12.)
+**What / how:** Use a specific search query, relevant strategy filter, and bounded `topK`/`relevanceScore`. AgentCore `RetrieveMemoryRecords` needs a namespace (or a namespace path) and search criteria. The search criteria take a required `searchQuery` (up to 10,000 characters) and an optional `topK`, which is the maximum number of top-scoring records to return (1 to 100). `maxResults` is a different setting: the page size of one call (default 20, 1 to 100), and AWS recommends pagination. The verified Strands and Harness integrations default `topK` to **10**. Set it explicitly rather than assuming a service-wide default. The repository's Strands `RetrievalConfig` exposes `top_k`, `relevance_score`, `strategy_id` and optional `initialization_query`. (AWS [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) and [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html), fetched 2026-12-13; integration defaults in the [verification log](../reference/verification-log.md), checked 2026-12-12.)
 
 **Effect / measure:** Track result count, token total, relevance, recall and false insertions; choose a threshold based on labeled retrieval examples.
 
@@ -48,7 +48,7 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 ### <a id="technique-30-batch-events-and-set-expiry"></a>Technique 30 — Batch events and set expiry intentionally [AC-Memory] [Strands]
 
-**What / how:** Batch related turns where that preserves useful chronology; `CreateEvent` supports up to **100 messages** per event, and each individual message has a documented **100 KB** maximum. Strands `AgentCoreMemoryConfig.batch_size` offers client integration batching. Choose `eventExpiryDuration` that matches the actual retention need; the verified service range is **7–365 days**. (AWS AgentCore API/guide, checked 2026-12-13.)
+**What / how:** Batch related turns where that preserves useful chronology; `CreateEvent` supports up to **100 messages** per event, and each individual message has a documented **100 KB** maximum. Strands `AgentCoreMemoryConfig.batch_size` offers client integration batching. Choose `eventExpiryDuration` that matches the actual retention need; the verified service range is **7–365 days**. (AWS [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13.) The same quotas page limits `CreateEvent` to 5 requests per second per actor per session when the payload is conversational, and that limit cannot be raised. In a fast tool loop, one event per message can hit that limit, which is another reason to batch.
 
 **Effect / measure:** Compare event count, bytes, reads, write/read charges and ability to retrieve an individual detail after batching.
 
@@ -103,7 +103,7 @@ The better design may add retrieval/extraction work; compare full-workflow cost 
 
 ## 5. Token and cost impact
 
-Use the existing [`tools/cost_model.py memory`](../../tools/cost_model.py) command with event sizes, reads, stored records and retrieval requests. The memory tool applies the event metering minimum/maximum and uses the dated [`tools/pricing.yaml`](../../tools/pricing.yaml). Refer to the committed worked-example test values in [verification log](../reference/verification-log.md#pricing-page-worked-examples-test-oracles); do not copy any dollar figures into prose. Retrieved text still counts as model input; add extraction/consolidation inference to the overall usage.
+Use [`tools/cost_model.py memory`](../../tools/cost_model.py) command with event sizes, reads, stored records and retrieval requests. The memory tool applies the event metering minimum/maximum and uses the dated [`tools/pricing.yaml`](../../tools/pricing.yaml). Refer to the committed worked-example test values in [verification log](../reference/verification-log.md#pricing-page-worked-examples-test-oracles); do not copy any dollar figures into prose. Retrieved text still counts as model input; add extraction/consolidation inference to the overall usage.
 
 ## 6. Agentic twist
 
@@ -178,26 +178,27 @@ Set actor-scoped memory and a session identifier from trusted application state.
 
 **Quiz**
 
-1. What is the distinction between short-term events and long-term records?
-2. Is a prompt cache a transcript store?
-3. Why batch small events and when should that not be done?
+1. An agent writes one event per message. In a fast tool loop it writes 100 messages of about 200 bytes each. What two problems can this cause, and what do you change?
+2. A team stores its return-policy text as user memory so that "the agent always remembers it". What goes wrong?
+3. A retrieval returns 10 records and 6 are unrelated to the question. Name three settings you can tighten, and one risk of tightening them.
 
-<details><summary>Answers</summary>
+<details>
+<summary>Answers</summary>
 
-1. Events preserve raw session interactions; long-term records are asynchronously extracted/consolidated structured memories.
-2. No; caching reuses inference prefixes and is not conversation persistence.
-3. The per-event minimum can make many tiny events inefficient, but batching must preserve chronology and retrieval granularity.
+1. Short-term events are metered at a 12 KB minimum each, so 100 tiny events are metered as about 1.2 MB (100 x 12 KB) for roughly 20 KB of real content. Conversational `CreateEvent` calls are also limited to 5 per second per actor per session, so a fast loop can be throttled. Batch related messages into fewer events (up to 100 messages per event), keeping the order of the conversation, and keep each event under the size limits.
+2. Memory is for preferences, prior interactions and task state. Policy text stored as a memory goes stale, can be extracted or summarized wrongly, and has no source ID or authority. Keep policy in a governed knowledge base, retrieve it with sources and dates, and check it when freshness matters.
+3. Use a more specific `searchQuery`, a narrower namespace or strategy ID, a lower `topK`, or a higher relevance threshold. The risk is leaving out a record the answer needs. Choose the values from labeled retrieval examples and measure recall, not only prompt size.
 
 </details>
-
 ## 10. Sources
 
-- [AgentCore Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) — checked 2026-12-13.
-- [Customize a built-in memory strategy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-custom-strategy.html) — checked 2026-12-13.
-- [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html) — checked 2026-12-13.
-- [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) — checked 2026-12-13.
-- [CreateEvent API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_CreateEvent.html) — checked 2026-12-13.
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.
+- [AgentCore Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) — fetched 2026-12-13 (confirmed: short-term events, asynchronous long-term extraction, and `RetrieveMemoryRecords`).
+- [Customize a built-in memory strategy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-custom-strategy.html) — fetched 2026-12-13 (confirmed: the output schema is not editable, operation names such as `AddMemory` must not change, an execution role is required, and override model usage is billed separately).
+- [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html) — fetched 2026-12-13 (confirmed: `namespace` versus `namespacePath`, `searchCriteria`, and `maxResults` with a default of 20 and a range of 1 to 100).
+- [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) — fetched 2026-12-13 (confirmed: required `searchQuery` up to 10,000 characters, `topK` from 1 to 100, and up to 5 metadata filters).
+- [CreateEvent API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_CreateEvent.html) — the page returned no searchable text on 2026-12-13, so the event limits in this lesson were confirmed on the service quotas page instead.
+- [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — fetched 2026-12-13 (confirmed: 6 strategies per memory, event expiry of 7 to 365 days, 100 messages and 100 KB per message in a `CreateEvent`, 30 KB for `appendToPrompt`, and 5 `CreateEvent` requests per second per actor per session).
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched 2026-12-13 (confirmed: short-term events are billed at a 12 KB minimum; the 64 KB maximum is recorded in the [verification log](../reference/verification-log.md) from 2026-12-12).
+- [Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — fetched 2026-12-13 (confirmed: caching reuses an eligible prefix; it does not store a conversation).
 - [Repository API verification log](../reference/verification-log.md) and [unresolved live-verification questions](../reference/open-questions.md) — reviewed 2026-12-13.
 

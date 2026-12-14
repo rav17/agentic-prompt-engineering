@@ -16,7 +16,7 @@ These items are not verified, or need a decision. Each one names the lessons it 
 | ID | Item | Affects | Current handling |
 |---|---|---|---|
 | Q5 | Bedrock Prompt Optimization (`OptimizePrompt`) pricing and limits. | 06-A5, 07-bedrock | Link to the docs and say "check current pricing". |
-| Q6 | Intelligent Prompt Routing: the currently supported model families differ between sources. | 06-D18 | Link to the docs and show the concept with a custom router. |
+| Q6 | Intelligent Prompt Routing: the supported model families. **Partly resolved 2026-12-13:** AWS's routing page lists Amazon Nova Lite and Pro and three Meta Llama models, routes within one model family, and does not list Claude. The earlier disagreement between sources was not re-examined, and the list can change. | 06-D18 | Link to the docs and show the concept with a custom router. |
 | Q7 | Guardrails text-unit size and price. | 06-C16 | Read from the Price List if present, otherwise link. |
 | Q8 | The Strands `"agentic"` context-manager preset is experimental, and its extra token cost is not measured. | 08-strands context lesson | Mark it experimental and show `"auto"` as the default. |
 | Q9 | LangSmith tracing page and an AgentCore + LangGraph ADOT walkthrough. | 08-langgraph observability | Use the generic AgentCore observability env-var setup. |

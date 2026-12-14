@@ -20,7 +20,7 @@ An agent often performs mixed work: routing, extraction, tool selection, summari
 
 **Effect / measure:** Compare router overhead plus downstream model usage against the single-model baseline. Track misroutes, fallback frequency, latency and quality by task class. Do not repeat unverified vendor savings claims.
 
-**Trade-offs:** Intelligent Prompt Routing supports specific compatible model families and configurations; the current support matrix must be verified before deployment. An incorrect route can increase total cost or reduce quality. This support matrix remains an open item in [Q6](../reference/open-questions.md#not-verified-in-research).
+**Trade-offs:** AWS's page says Intelligent Prompt Routing routes between models within the same model family. When I fetched it on 2026-12-13 it listed Amazon Nova Lite and Pro and three Meta Llama models as supported, and Claude models were not in the table. An agent built on Claude therefore needs its own router, using rules or a small classifier. The same page says the router is optimized only for English prompts, cannot adjust to your application's own performance data, and may not route optimally for specialized use cases. The support list changes, so check it before you rely on it ([Q6](../reference/open-questions.md#not-verified-in-research)). An incorrect route can increase total cost or reduce quality.
 
 ### <a id="technique-19-service-tiers-and-batch"></a>Technique 19 — Service tiers and batch [Bedrock]
 
@@ -60,6 +60,20 @@ The better instruction is still only a hypothesis. Define “ambiguous” from l
 ## 5. Token and cost impact
 
 No model-routing savings or current rate values are claimed here. Use `tools/cost_model.py` with the exact model alias and usage distribution; its source rates are in the dated [AWS Price List snapshot](../../tools/pricing.yaml). For each candidate, report tokens and quality from the same eval set. Pricing pages—not prose copied into this lesson—are authoritative for rates and eligible tiers.
+
+**When does routing pay for itself?** Let `c_large` be the cost of one call on the strong model, `c_small` the cost on the small model, `c_router` the cost of the routing step, `r` the share of requests the router sends to the small model, and `m` the share of those that fail the quality check and are re-run on the strong model. Per request, routing costs `c_router + r x c_small + (1 - r) x c_large + r x m x c_large`, against `c_large` with no routing. It saves money only when `r x (c_large - c_small - m x c_large) > c_router`. With no misroutes, that means `r > c_router / (c_large - c_small)`.
+
+A worked example in made-up cost units (not dollars, and not a real price ratio): `c_large` = 10, `c_small` = 1 and `c_router` = 0.5. Routing then needs at least 5.6% of requests to be routable (0.5 / 9) before it breaks even, and misroutes raise that bar.
+
+| Case | r | m | Routed cost per request | Saving versus 10 (negative means routing costs more) |
+|---|---:|---:|---:|---:|
+| Most requests are easy, no misroutes | 0.8 | 0 | 3.30 | +67.0% |
+| Most requests are easy, 1 in 5 re-run | 0.8 | 0.2 | 4.90 | +51.0% |
+| Only 1 in 5 requests is easy, 1 in 5 re-run | 0.2 | 0.2 | 9.10 | +9.0% |
+| Only 1 in 20 requests is easy | 0.05 | 0 | 10.05 | -0.5% |
+| 1 in 10 is easy and half of those re-run | 0.1 | 0.5 | 10.10 | -1.0% |
+
+Read this as arithmetic, not a prediction. Your cost ratio, the share of easy requests and the misroute rate come from your own evaluations, and the router call can also add latency.
 
 ## 6. Agentic twist
 
@@ -114,23 +128,23 @@ Route extraction to the lowest candidate that meets a schema-validity and field-
 
 **Quiz**
 
-1. What must be counted when comparing a router with a single-model baseline?
-2. Is an Intelligent Prompt Routing model-family matrix permanent?
-3. Can batch inference be assumed to support prompt caching?
+1. A router costs 1 unit per request, the large model 10 and the small model 4. Twenty percent of requests can go to the small model, and 10% of those need a re-run on the large model. Does routing save money?
+2. A team moves a nightly 50,000-item classification job to batch inference and expects its cached 3,000-token prompt to stay cheap. What are they missing?
+3. A team builds on Claude models and wants to use Bedrock's managed Intelligent Prompt Routing. What should they check first, and what is the alternative?
 
-<details><summary>Answers</summary>
+<details>
+<summary>Answers</summary>
 
-1. Router cost and latency, all downstream usage, retries/fallbacks and quality outcomes.
-2. No; verify current eligible model families, Region and configuration.
-3. No. Bedrock documents prompt caching as unsupported with batch inference.
+1. It only breaks even. Routed cost is 1 + 0.2 x 4 + 0.8 x 10 + 0.2 x 0.1 x 10 = 10, the same as sending everything to the large model. Without any re-runs it would save 0.2 units per request (2%). The router's own cost and the misroutes use up the gain, so measure both before you adopt it.
+2. Bedrock's documentation says prompt caching is only supported for on-demand inference and is not supported with the batch inference API. The shared prefix would be billed at the ordinary input rate for every item. Compare the batch terms with the cached on-demand cost, using current pricing, before you move the job.
+3. Check the supported-models list. When I fetched AWS's page on 2026-12-13, it listed only Amazon Nova and Meta Llama models, and Claude was not in the table. The alternative is a router you own: deterministic rules or a small classifier, with the route logged for each call and a safe fallback.
 
 </details>
-
 ## 10. Sources
 
-- [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) — checked 2026-12-13; consult live eligible rates.
-- [Amazon Bedrock prompt caching and model/API support](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.
-- [Amazon Bedrock model cards](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) and [regional model availability](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html) — checked 2026-12-13.
-- [Amazon Bedrock intelligent prompt routing](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html) — checked 2026-12-13; compatible families remain under Q6.
-- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — checked 2026-12-13.
+- [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) — not re-fetched in this revision; consult live eligible rates.
+- [Amazon Bedrock prompt caching and model/API support](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — fetched 2026-12-13 (confirmed: caching is supported only for on-demand inference and not with the batch inference API, and the TTL resets on each successful hit).
+- [Amazon Bedrock model cards](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) and [regional model availability](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html) — not re-fetched in this revision.
+- [Amazon Bedrock intelligent prompt routing](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html) — fetched 2026-12-13 (confirmed: routing within one model family, the supported-models table of Nova Lite and Pro and three Llama models, English-only optimization, and no adjustment to application-specific performance data).
+- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — carried over from the earlier draft; not re-fetched in this revision.
 
