@@ -1,0 +1,58 @@
+# Open questions
+
+These items are not verified, or need a decision. Each one names the lessons it affects. Close an item by moving it to [verification-log.md](./verification-log.md) with the evidence.
+
+## Needs live verification (Gate 4)
+
+| ID | Question | Affects | Plan |
+|---|---|---|---|
+| Q1 | Real cache-hit ratios with `CacheConfig(strategy="auto")` across a multi-turn Strands loop. | 06-B, case study 1 | Live run with a spend cap, reading `cacheReadInputTokens` and `cacheWriteInputTokens`. |
+| Q2 | Does CountTokens on `bedrock-runtime` work for the chosen Claude model in the chosen Region, or is `bedrock-mantle` needed? | tools/token_budget.py live mode | One free CountTokens call per model. |
+| Q3 | Real token counts vs the offline approximation (chars/4) for this library's prompts. | All ledgers labeled "approx." | Free CountTokens calls; publish the error percentage. |
+| Q4 | Memory long-term extraction latency and the record count produced per session for the summary and preference strategies. | 07-agentcore-memory, case studies 1 and 4 | Live run, then delete the memory resource. |
+
+## Not verified in research
+
+| ID | Item | Affects | Current handling |
+|---|---|---|---|
+| Q5 | Bedrock Prompt Optimization (`OptimizePrompt`) pricing and limits. | 06-A5, 07-bedrock | Link to the docs and say "check current pricing". |
+| Q6 | Intelligent Prompt Routing: the currently supported model families differ between sources. | 06-D18 | Link to the docs and show the concept with a custom router. |
+| Q7 | Guardrails text-unit size and price. | 06-C16 | Read from the Price List if present, otherwise link. |
+| Q8 | The Strands `"agentic"` context-manager preset is experimental, and its extra token cost is not measured. | 08-strands context lesson | Mark it experimental and show `"auto"` as the default. |
+| Q9 | LangSmith tracing page and an AgentCore + LangGraph ADOT walkthrough. | 08-langgraph observability | Use the generic AgentCore observability env-var setup. |
+| Q10 | `AgentCoreMemoryStore` namespace semantics beyond the 2-tuple `put` and the `search` prefix. | 08-langgraph memory | Show only the verified calls. |
+| Q11 | The Harness built-in tool set token size ("about 3,000 input tokens per request") is a doc statement and was not measured. | 07-gateway-harness | Quote it as the doc's figure, with a link. |
+| Q12 | The Runtime pricing table lists only v2 rates, but the Price List still has v1 rates. It isn't documented which existing runtimes (if any) still bill at v1. | 07-agentcore-runtime, `cost_model.py` | Default to `consumption_v2_arm` and link to the pricing page. |
+| Q13 | `GenAIPricesEstimator` (Strands) uses third-party bundled prices. It wasn't checked whether they match the AWS Price List for Bedrock models. | 08-strands metrics lesson | Mention it as an option; compute the library's numbers with `tools/cost_model.py`. |
+
+## Decisions made during Phase 1
+
+| ID | Decision | Reason |
+|---|---|---|
+| D8 | Live-mode environment variables are prefixed: `PEL_LIVE`, `PEL_MODEL_ID`, `PEL_SMALL_MODEL_ID` and `PEL_MEMORY_ID`, plus the standard `AWS_REGION` and `AWS_PROFILE`. They replace the `LIVE_AWS`, `MODEL_ID` and `SMALL_MODEL_ID` names in the original brief. | Unprefixed names such as `MODEL_ID` often collide with other tools' settings. |
+| D9 | One fake Bedrock runtime client serves raw boto3, Strands and LangChain, instead of a separate fake model per framework. | The real frameworks build the real request, so offline token counts reflect what each framework actually sends. |
+| D10 | Offline eval outputs in `evals/datasets/*.jsonl` are hand-written (`scripted`), not recorded from a model. Offline pass rates prove only that the harness works. | Honesty: quality claims need `--live` runs, which wait for Gate 4. |
+| D11 | CLI entry points load a local `.env` without overriding exported variables, but live AWS use still requires `PEL_LIVE=1`. | Keep offline the default and avoid silently replacing the caller's environment. |
+
+## Decisions needed at Gate 1
+
+| ID | Decision | Proposal |
+|---|---|---|
+| D1 | Repo location | `Prompt Engineering\prompt-engineering-library\`, with a local `git init` (no remote push). |
+| D2 | Licenses | MIT for code, CC BY 4.0 for docs. |
+| D3 | Playbook layout | 7 grouped pages (A–G), with each of the 38 techniques as an anchored section, instead of 38 separate pages. |
+| D4 | Example scope | Runnable examples only where a lesson has behavior to show (~40 folders), each with an offline mock test. |
+| D5 | Price source | `tools/fetch_prices.py` reads the AWS Price List (us-east-1) and writes `tools/pricing.yaml`. |
+| D6 | Token counts | Offline: approximate (chars/4, labeled **approx.**). Live (after Gate 4): CountTokens (free), labeled **real**. |
+| D7 | Authoring | Phases 2–4 are drafted by parallel sub-agents that share a style guide, lesson template and this fact base. Every page is reviewed, link-checked and snippet-run before Gate 3. |
+
+## Raised during lesson revision (2026-12-13)
+
+| ID | Item | Status |
+|---|---|---|
+| R1 | The Bedrock tool-use page (`tool-use.html`) could not be fetched as text. The `toolUse`, `toolResult`, `toolUseId` and `stopReason: tool_use` details in the ReAct lesson were confirmed from search excerpts of the AWS Converse function-calling sample, not from the full page. | Re-verify the field names against the full documentation page and the installed boto3 shapes. |
+| R2 | **Mostly resolved 2026-12-13.** Source lines marked "carried over; not re-fetched" were re-checked for 16 distinct pages (LangChain agents, structured output, multi-agent, test and LangGraph graph API; Strands Bedrock provider; Bedrock prompt caching, prompt-engineering guidelines, count tokens and Guardrails prompt-attack; AgentCore Memory overview and types; Anthropic context engineering, tool-design and prompting best practices; the ReAct abstract). 86 lines now say what each fetch confirmed. Each fetch confirms the page exists and covers the named topics, not every sentence a lesson draws from it. | Still not re-fetched: the Anthropic prompting-best-practices page for the "long material first, task last" ordering (see R3), Pydantic docs, and library-internal references. |
+| R3 | The "put the information before the question" ordering in `introducing-new-information.md` is carried over from the earlier draft. The Anthropic prompting page returned no extractable text when re-fetched, so the ordering advice was not re-verified. | Re-verify against the Anthropic long-context guidance. |
+| R4 | The `docs/01-foundations` lessons rewritten by background workers (`inference-parameters`, `model-specific-guides`, `uncertainty-and-grounding`) cite several pages as "checked 2026-12-13". On 2026-12-13 I re-fetched and confirmed: the Claude temperature and top-p defaults and the one-not-both warning for Sonnet 4.5 and Haiku 4.5; the Nova 2 high-effort limits on temperature, top-p and max tokens; reasoning tokens billed as output on Nova 2; and prefill being unsupported from Claude 4.6. Other citations in those lessons were not independently re-checked. | Re-fetch the remaining cited pages before the content review gate.. On 2026-12-13 I also re-fetched the AWS extended-thinking and adaptive-thinking pages and confirmed: the 1,024-token minimum budget, `budget_tokens` below `max_tokens`, thinking billed as output, thinking incompatible with temperature, top-p and top-k on Claude, and adaptive thinking on by default on Claude 5 and later. The chain-of-thought lesson had cited an overview page that does not cover thinking budgets; it now cites these two pages. |
+| R5 | The synthetic eight-section store policy used for token figures in `introducing-new-information.md` is invented for teaching. Its token counts show the shape of select-versus-paste, not a real product's size. | Replace with a measured example if a real document is approved for use. |
+| R6 | **Resolved 2026-12-13: dollar figures in lesson prose.** The original build brief (operating rule 2) said no dollar amounts in prose, but `customer-cost-estimate`, the six case studies and `pattern-selector` teach with worked figures. Decision taken: keep them, treat them as dated outputs of repo commands, and enforce it in `tests/test_doc_prices.py` (snapshot date on every page that quotes prices, no price figures on unlisted pages, case-study figures must equal the tools' output). `CONTRIBUTING.md` now states this rule. | The original brief is unchanged. If the owner prefers to remove the figures instead, delete the pages from `PRICE_DOCS` and strip the figures; the test then forbids them. |

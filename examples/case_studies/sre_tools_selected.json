@@ -1,0 +1,5 @@
+[
+  {"name":"query_metrics","description":"Read service metrics for an approved time range."},
+  {"name":"search_logs","description":"Return a bounded, redacted log excerpt and artifact ID."},
+  {"name":"search_runbook","description":"Find an approved runbook passage."}
+]

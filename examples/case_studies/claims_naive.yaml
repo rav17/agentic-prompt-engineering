@@ -1,0 +1,13 @@
+name: claims-naive
+sections:
+  system: {file: ../../evals/prompts/case_studies/claims_naive.md}
+  tools:
+    - {name: read_claim_packet, description: "Return the entire claim packet and conversation."}
+    - {name: save_summary, description: "Save a narrative summary to the claim record."}
+  history:
+    - {role: user, content: "The policyholder reports water damage."}
+    - {role: assistant, content: "I will review all submitted documents."}
+    - {role: user, content: "Please include every detail from my earlier messages."}
+  retrieved: "Packet pages 1-12: policyholder statement, inspection notes, repair estimate, unrelated correspondence, scanned form text and a pending specialist review."
+  user: "Find evidence of the reported damage and prepare a summary."
+  output: 300

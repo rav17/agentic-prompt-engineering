@@ -1,0 +1,11 @@
+name: policy-qa-naive
+sections:
+  system: {file: ../../evals/prompts/case_studies/policy_qa_naive.md}
+  tools:
+    - {name: retrieve_policy, description: "Search the policy knowledge base and return matching passages."}
+  history:
+    - {role: user, content: "I am asking about a return."}
+    - {role: assistant, content: "I will search all relevant documents."}
+  retrieved: "Five policy passages with repeated general text, mixed source IDs, an older revision and an unrelated shipping section."
+  user: "What is the current return period for an unused item?"
+  output: 180

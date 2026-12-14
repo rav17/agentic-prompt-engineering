@@ -1,0 +1,47 @@
+[
+  {
+    "name": "get_order_status",
+    "description": "Get one order's items (name, SKU, quantity), carrier, tracking number, latest scan and the carrier's delivery estimate.",
+    "inputSchema": {
+      "json": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID, for example A-1001."
+          }
+        },
+        "required": ["order_id"]
+      }
+    }
+  },
+  {
+    "name": "create_return",
+    "description": "Open a return for one item in an order. Returns the return ID, the label fee (0 when free) and where the label was sent.",
+    "inputSchema": {
+      "json": {
+        "type": "object",
+        "properties": {
+          "order_id": {"type": "string"},
+          "sku": {"type": "string", "description": "Item SKU from get_order_status."},
+          "reason": {
+            "type": "string",
+            "enum": ["changed_mind", "wrong_size", "damaged", "defective", "wrong_item"]
+          }
+        },
+        "required": ["order_id", "sku", "reason"]
+      }
+    }
+  },
+  {
+    "name": "search_help_center",
+    "description": "Search Acme Outdoor help articles: product specs, size charts, care guides and brand warranty pages. Returns up to 3 short snippets with links.",
+    "inputSchema": {
+      "json": {
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"]
+      }
+    }
+  }
+]

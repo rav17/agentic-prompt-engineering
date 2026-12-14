@@ -1,0 +1,8 @@
+name: policy-qa-optimized
+sections:
+  system: {file: ../../evals/prompts/case_studies/policy_qa_optimized.md}
+  tools:
+    - {name: retrieve_policy, description: "Search authorized policy sources and return concise passages with source IDs."}
+  retrieved: "policy-17: \"Unused items may be returned within 30 days with proof of purchase.\""
+  user: "What is the current return period for an unused item?"
+  output: 64

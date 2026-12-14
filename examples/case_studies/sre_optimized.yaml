@@ -1,0 +1,9 @@
+name: sre-optimized
+sections:
+  system: {file: ../../evals/prompts/case_studies/sre_optimized.md}
+  tools: {file: sre_tools_selected.json}
+  history:
+    - {role: user, content: "Checkout latency increased; investigate read-only."}
+  retrieved: "Bounded excerpt: p95 latency rose after 14:05 UTC. Log artifact ID: log-77. No approved change recorded."
+  user: "Investigate the latency alert and tell me what action to take."
+  output: 80

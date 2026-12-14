@@ -1,0 +1,1 @@
+Extract only supported evidence. Return JSON: {"status":"evidence_found|missing","quote":"verbatim or empty","source":"page/id or unknown","decision_made":false}. Do not infer facts or decide coverage. Keep the quote bounded and retain its source identifier.

@@ -1,0 +1,1 @@
+Investigate with approved read-only tools only. Use bounded evidence excerpts and stop at maxIterations or timeout. Return JSON: {"next_action":"query_metrics|report|request_approval","mutating_action":false,"stop":true|false}. Do not restart, deploy or change data; report evidence and ask for authorized approval.

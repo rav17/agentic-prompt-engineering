@@ -1,0 +1,1 @@
+Use only authorized retrieved policy evidence. Return JSON: {"answer_status":"supported|unknown|conflict","quote":"verbatim or empty","source":"source id or unknown"}. Quote evidence before answering; abstain if unsupported and report conflicts without choosing arbitrarily.

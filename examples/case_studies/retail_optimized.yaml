@@ -1,0 +1,15 @@
+name: retail-optimized-cached
+calls_per_session: 4
+cached_sections: [tools, system]
+min_cache_tokens: 512
+sections:
+  system: {file: ../../evals/prompts/case_studies/retail_optimized.md}
+  tools:
+    - {name: lookup_order, description: "Find the authenticated actor's order and return eligibility."}
+    - {name: retrieve_preference, description: "Retrieve relevant records from the authenticated actor's namespace."}
+  memory: "Authenticated actor preference: return updates by email."
+  history:
+    - {role: user, content: "I need an update about my return."}
+  retrieved: "Relevant record: customer prefers email for return updates."
+  user: "How will you send updates about my return?"
+  output: 32

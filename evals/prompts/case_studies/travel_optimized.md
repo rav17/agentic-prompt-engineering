@@ -1,0 +1,1 @@
+Collect only the next missing required slot. Treat memory as a preference, not consent; current intent wins. Return JSON: {"next_action":"ask_departure_date|present_quote|wait_for_confirmation","booking_created":false}. Never create a booking before explicit confirmation of the exact itinerary, dates and price.

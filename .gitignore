@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+.ipynb_checkpoints/
+.pricecache/
+*.log
+
+# Third-party course material (copyrighted). Never commit it.
+learning materials/
+*.mp4
+*.vtt
+Coursera*.pdf

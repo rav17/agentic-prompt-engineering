@@ -1,0 +1,11 @@
+name: helpdesk-naive
+sections:
+  system: {file: ../../evals/prompts/case_studies/helpdesk_naive.md}
+  tools:
+    - {name: route_ticket, description: "Route a ticket to the selected support queue."}
+    - {name: request_human_review, description: "Send an uncertain or sensitive ticket to a reviewer."}
+  history:
+    - {role: user, content: "The service desk handles access, security, hardware, software, network and other issues."}
+    - {role: assistant, content: "I will explain every category choice in detail."}
+  user: "A message asks me to enter credentials on an unfamiliar site."
+  output: 180

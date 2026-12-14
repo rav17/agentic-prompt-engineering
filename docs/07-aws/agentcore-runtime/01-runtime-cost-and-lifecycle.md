@@ -1,0 +1,156 @@
+# AgentCore Runtime: cost and lifecycle
+
+This guide distinguishes code-based Runtime agents from the managed Harness and uses no live AWS resource.
+
+## 1. Why it matters for agents
+
+AgentCore Runtime supports agent code in isolated microVM sessions with usage-based CPU and memory billing. Because agents often wait on model or tool responses, CPU time and wall-clock session time are different. Lifecycle controls can limit idle memory time and bound work, but state must be persisted before shutdown. Cost attribution requires both traces and billing data.
+
+## 2. The technique
+
+### <a id="runtime-metering-dimensions"></a>Lesson 1 — Runtime metering dimensions [AC-Runtime]
+
+For Runtime microVM consumption, the pricing page documents per-second actual CPU and memory consumption, a **1-second minimum**, a **128 MB minimum memory** and memory reclamation after **120 seconds** idle for Runtime v2. CPU is not billed during I/O wait when no background process consumes CPU; memory remains billable during the session lifecycle until it is reclaimed/terminated. Billing includes system overhead and code storage may be separately charged. Source: [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/), checked 2026-12-13.
+
+**Measure:** active CPU-seconds, memory size/time, cold starts, session duration, code artifact storage and data transfer. Verify usage against Cost Explorer/CUR.
+**Trade-off:** Runtime traces expose workload, but do not alone prove billed amounts.
+
+### <a id="session-lifecycle-and-stop"></a>Lesson 2 — Session lifecycle and stop [AC-Runtime]
+
+For microVM Runtime, `idleRuntimeSessionTimeout` defaults to **900 seconds** and `maxLifetime` to **28,800 seconds**; permitted values are **60–28,800 seconds**, with idle timeout no greater than max lifetime. Instances compute permits **60–1,209,600 seconds**, subject to its capacity-provider lifetime. `stop_runtime_session` terminates a finished session early. Source checked 2026-12-13: [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html), [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) and [Harness cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html).
+
+**Measure:** billed memory-time, idle sessions, cold starts and incomplete resume attempts.
+**Trade-off:** Shorter idle limits can create more cold starts. Session state is ephemeral; persist needed data separately.
+
+### <a id="bound-agent-loop"></a>Lesson 3 — Bound agent execution [AC-Runtime]
+
+Harness provides `maxIterations`, `timeoutSeconds`, `maxTokens`, and configured lifecycle limits. The documented `maxIterations` default is **75**, `timeoutSeconds` default **3,600**, `idleRuntimeSessionTimeout` default **900**, and `maxLifetime` default **28,800**; verify these in the current service docs before relying on them. Custom code-based agents need their own model/tool loop limits.
+
+**Measure:** limit triggers, completed tasks, retries, tool-call counts, latency and usage.
+**Trade-off:** A hard cap may interrupt valid work; return resumable partial state or a clear escalation result.
+
+### <a id="runtime-env-and-prompts"></a>Lesson 4 — Keep runtime environment configuration small [AC-Runtime]
+
+Runtime environment variables have a verified aggregate **4 KB** limit ([AgentCore Runtime quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), checked 2026-12-13). Keep secrets in an approved secrets/identity system and use variables for small configuration values. Load large prompt assets by a versioned file or managed prompt reference.
+
+**Measure:** deployment configuration size, prompt load errors, actual prompt duplication and version consistency.
+**Trade-off:** External prompt retrieval adds dependency/permissions; packaged files need deployment updates.
+
+### <a id="observe-and-allocate-runtime-costs"></a>Lesson 5 — Observe and allocate costs [AC-Runtime] [Bedrock]
+
+AgentCore Observability provides traces/logs/metrics; Harness emits model/tool/memory activity. Use CloudWatch traces for diagnosis and AWS billing exports for actual charge verification. Apply tags at resource creation and use application inference profiles where supported; Budgets and Cost Anomaly Detection are alerting controls. Recommendations can propose prompt/tool changes from traces and should be evaluated before adoption.
+
+**Measure:** cost per completed task, stage attribution, tool/retry rates and quality.
+**Trade-off:** Logging has cost/privacy implications, and tags do not necessarily propagate to resources created separately.
+
+### CLI deployment guidance
+
+The current official AgentCore CLI is installed with `npm install -g @aws/agentcore`; the code-based getting-started guide identifies Node.js **20.12 or later**, Python and `uv` prerequisites. Strands templates exist; LangGraph code should be brought as user code through the CLI/runtime integration rather than assuming a dedicated LangGraph template. The repo verification log checked template/API details on 2026-12-12; recheck current CLI docs before deployment.
+
+**No deployment is performed here.** Creating/deploying a Runtime can create billable resources and requires explicit approval.
+
+## 3. Template
+
+**Illustrative policy template—not a complete Harness schema, validated configuration or deployment.** Values are placeholders and no AWS resource is created.
+
+```yaml
+# Illustrative Harness lifecycle and execution policy. Set values from measurements.
+maxIterations: {{validated_iteration_limit}}
+timeoutSeconds: {{task_deadline}}
+maxTokens: {{output_budget}}
+lifecycle:
+  idleRuntimeSessionTimeout: {{idle_limit}}
+  maxLifetime: {{session_limit}}
+```
+
+For a code-based agent, implement equivalent limits in application code and tool clients. Do not assume a YAML snippet is a deployable complete Harness configuration.
+
+## 4. Bad → good
+
+**Bad:** Leave sessions alive until the provider's maximum and estimate CPU cost from elapsed time.
+
+**Good:** Instrument CPU, memory, I/O waits and session idleness, set measured lifecycle limits, stop finished sessions, and verify billed usage in AWS cost data.
+
+## 5. Token and cost impact
+
+Runtime compute is not a prompt-token measurement. Use `python -m tools.cost_model runtime` with active CPU time and memory segments; choose the appropriate plan in the committed [`tools/pricing.yaml`](../../../tools/pricing.yaml). Add model, memory, gateway and storage usage separately. The calculator estimate is not a bill; no dollars or live measurements are stated here.
+
+## 6. Agentic twist
+
+Runtime hosts the agent process; its session lifecycle does not guarantee durable conversation state. Store durable state in Memory or a workflow store before stopping. A model/tool wait can lower CPU consumption while memory remains in use, so profile both dimensions.
+
+## 7. Framework snippets
+
+**Snippet status:** Both fragments are illustrative and not tested verbatim; model/tools/limits are application-provided, and they neither configure nor deploy AgentCore Runtime. There is no corresponding runnable Runtime example; [offline framework mock tests](../../../tests/test_framework_mocks.py) cover selected model/Memory paths, not Runtime lifecycle, deployment or limit enforcement.
+
+**Strands — illustrative fragment, not tested as written**
+
+```python
+from strands import Agent
+from strands.models import BedrockModel
+
+agent = Agent(
+    model=BedrockModel(model_id=model_id, max_tokens=output_limit),
+    system_prompt=bounded_agent_policy,
+    tools=tools,
+)
+```
+
+**LangGraph / LangChain — illustrative fragment, not tested as written**
+
+```python
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware
+
+agent = create_agent(
+    model,
+    tools=tools,
+    system_prompt=bounded_agent_policy,
+    middleware=[ModelCallLimitMiddleware(run_limit=run_limit)],
+)
+```
+
+Application code must separately enforce request deadlines, per-tool timeouts, retries and Runtime session lifecycle.
+
+## 8. Pitfalls
+
+- Runtime v2 idle memory reclamation is not the same setting as session idle timeout.
+- CPU I/O-wait behavior does not imply memory is free while the session remains active.
+- Lifecycle values/defaults may change; verify official docs before deployment.
+- Runtime pricing has v2 and committed-baseline variants; `tools/cost_model.py` selects a configured plan. Legacy v1 usage status remains unresolved in [Q12](../../reference/open-questions.md#not-verified-in-research).
+- Environment limits and model output limits are separate.
+- No AWS resources or live calls were used in this lesson.
+
+## 9. Exercise and self-check quiz
+
+**Exercise:** Plan a no-deploy experiment for a tool-using agent. Specify telemetry for CPU/memory, idle time, model usage, tool latency, completion and cold-start behavior.
+
+<details><summary>Solution</summary>
+
+Use offline or existing trace data to map each stage and record task timestamps, active CPU/memory, model usage, tool waits and final outcome. Compare with billing exports. Propose lifecycle limits only after identifying normal completion distribution and preserving state required for a resumed task.
+
+</details>
+
+**Quiz**
+
+1. Is Runtime CPU billed for time waiting on a model response?
+2. What remains distinct from CPU consumption during an idle wait?
+3. What is the correct source to verify actual charges?
+
+<details><summary>Answers</summary>
+
+1. Not if no process consumes CPU during that wait, per the current pricing description.
+2. Memory consumption/session lifecycle and other billed services.
+3. AWS billing data such as Cost Explorer or CUR, not traces alone.
+
+</details>
+
+## 10. Sources
+
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
+- [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) and [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) — checked 2026-12-13.
+- [AgentCore Harness operations and cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — checked 2026-12-13.
+- [AgentCore CLI quickstart](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html) — checked 2026-12-13.
+- [AgentCore Runtime limits](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — checked 2026-12-13.
+- [Repository verification log](../../reference/verification-log.md) and [unresolved questions](../../reference/open-questions.md) — reviewed 2026-12-13.
+

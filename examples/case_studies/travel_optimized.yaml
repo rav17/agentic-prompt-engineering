@@ -1,0 +1,10 @@
+name: travel-optimized
+sections:
+  system: {file: ../../evals/prompts/case_studies/travel_optimized.md}
+  tools:
+    - {name: search_flights, description: "Search flight options after required trip slots are present."}
+  memory: "Relevant preference: aisle seat. Treat as preference only."
+  history:
+    - {role: user, content: "Destination: Denver. Trip length: weekend. Departure date: missing."}
+  user: "Find a weekend flight to Denver. I have not given you the departure date."
+  output: 24

@@ -1,0 +1,16 @@
+name: retail-naive
+calls_per_session: 4
+sections:
+  system: {file: ../../evals/prompts/case_studies/retail_naive.md}
+  tools:
+    - {name: lookup_order, description: "Find the order, status, items and return eligibility."}
+    - {name: retrieve_customer_profile, description: "Read all saved preferences and recent interactions."}
+    - {name: issue_refund, description: "Issue a refund after a lookup."}
+  memory: "All customer profile facts: prefers email, lives at a synthetic address, bought a tent, asked about a jacket, and previously contacted support about an unrelated account issue."
+  history:
+    - {role: user, content: "I bought a tent and a jacket last month."}
+    - {role: assistant, content: "I can help with both purchases."}
+    - {role: user, content: "Please tell me how return updates will arrive."}
+  retrieved: "Order detail: tent return opened. Profile: prefers email. Account note: password reset completed. Prior support transcript: full message history and unrelated resolution."
+  user: "How will you send updates about my return?"
+  output: 80

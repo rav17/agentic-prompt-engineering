@@ -1,0 +1,12 @@
+name: claims-optimized
+sections:
+  system: {file: ../../evals/prompts/case_studies/claims_optimized.md}
+  tools:
+    - {name: retrieve_claim_excerpt, description: "Return a bounded page excerpt with source ID."}
+    - {name: save_evidence_note, description: "Save a source-linked evidence object for reviewer use."}
+  memory: "Claim summary: water damage reported; specialist review pending."
+  history:
+    - {role: assistant, content: "Earlier messages summarized; original packet remains available by claim ID."}
+  retrieved: "Page 4: \"The inspection recorded water damage to the lower cabinet on 12 May.\""
+  user: "Find evidence of the reported damage and prepare a summary."
+  output: 80

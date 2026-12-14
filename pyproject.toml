@@ -1,0 +1,21 @@
+[project]
+name = "agentic-prompt-engineering"
+version = "0.1.0"
+description = "Prompt engineering and prompt-cost techniques for agentic AI on Amazon Bedrock and AgentCore, with Strands and LangGraph."
+requires-python = ">=3.11"
+license = { text = "MIT (code), CC BY 4.0 (docs)" }
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [".venv", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "examples"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+addopts = "-q --import-mode=importlib"
+markers = ["live: calls real AWS APIs; skipped unless PEL_LIVE=1"]

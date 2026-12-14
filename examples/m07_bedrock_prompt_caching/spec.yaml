@@ -1,0 +1,10 @@
+name: acme-outdoor-support-cached-prefix
+model_id: global.anthropic.claude-sonnet-5-5
+calls_per_session: 3
+cached_sections: [tools, system]
+min_cache_tokens: 512
+sections:
+  tools: {file: tools.json}
+  system: {file: system_prompt.md}
+  user: "What is the return window for an unused backpack?"
+  output: 100

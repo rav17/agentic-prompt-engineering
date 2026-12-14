@@ -1,0 +1,160 @@
+# Verification log
+
+This log records every fact checked while building the library: what was checked, how, when and what changed. Lessons cite facts from here. Re-check anything older than 90 days before you rely on it.
+
+Method key:
+- **introspect**: read from the installed package with `inspect.signature` or the source.
+- **run**: executed offline.
+- **doc**: read on the official page.
+- **pricelist**: read from the AWS Price List bulk API.
+
+## Package versions (Python 3.12, installed with uv, 2026-12-12)
+
+| Package | Version |
+|---|---|
+| strands-agents | 1.69.0 |
+| bedrock-agentcore | 1.30.0 |
+| langgraph | 1.3.3 |
+| langgraph-prebuilt | 1.1.3 |
+| langchain | 1.6.0 |
+| langchain-core | 1.9.4 |
+| langchain-aws | 1.10.3 |
+| langgraph-checkpoint-aws | 1.3.2 |
+| boto3 | 1.44.23 |
+| pydantic | 2.14.4 |
+
+## Clean-environment run (2026-12-13)
+
+The full suite was run in a new virtual environment on Python 3.12.10, installed from `requirements-dev.txt` with the pins above, plus `pytest` 9.2.0 and `ruff` 0.17.7 (now pinned in `requirements-dev.txt` too, because a newer `ruff` reformatted a file that an older one accepted).
+
+| Check | Result | Method |
+|---|---|---|
+| `pytest` (all tests, offline) | 592 passed, 0 failed | run |
+| `ruff check` and `ruff format --check` on `tools evals tests examples` | clean (121 files) | run |
+
+The earlier local failures in `tests/test_framework_mocks.py` came from running the tests with a different interpreter whose installed packages were older than the pins (for example `strands-agents` 1.34.1 instead of 1.69.0). They were not defects in the library.
+
+## Corrections to the original fact base
+
+| # | Original claim | Verified fact | Method | Date |
+|---|---|---|---|---|
+| C1 | `SlidingWindowConversationManager(window_size=20)` | Default is `window_size=40`. New keyword-only args are `per_turn=False`, `pin_first=None` and `proactive_compression=None`. | introspect | 2026-12-12 |
+| C2 | Claude 5.x model IDs "look like placeholders" | They are current models. They appear in the prompt-caching support table and in the AWS Price List (`Claude Sonnet 5.5 (Amazon Bedrock Edition)`). | doc + pricelist | 2026-12-12 |
+| C3 | CountTokens pricing not stated | CountTokens **does not incur charges**. It needs `bedrock:CountTokens`. Some CRIS-only Claude models don't support it on `bedrock-runtime`; use Anthropic `count_tokens` on the `bedrock-mantle` endpoint. | doc ([count-tokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html)) | 2026-12-12 |
+| C4 | LangGraph AgentCore CLI template "not confirmed" | Confirmed absent. The templates are `agent-python-strands` (+`-container`), `a2a-python-strands`, `agui-python-strands` and `agent-typescript-strands`. For LangGraph use `agentcore add runtime --name X --language python` (bring your own code). | doc ([agentcore-cli README](https://github.com/aws/agentcore-cli)) | 2026-12-12 |
+| C5 | Guardrail "latest message only" was described as Strands-only | LangChain has `ChatBedrockConverse(guard_last_turn_only=True)`. | introspect | 2026-12-12 |
+| C6 | `BedrockPromptCachingMiddleware(unsupported_model_behavior=...)` (no default given) | Default is `'warn'`. The full signature is `(type='ephemeral', ttl='5m', min_messages_to_cache=0, unsupported_model_behavior='warn')`. | introspect | 2026-12-12 |
+| C7 | `SummarizingConversationManager` is deprecated | The docs mark it deprecated, but 1.69.0 emits **no runtime warning**. Teach `context_manager` first. | run | 2026-12-12 |
+| C8 | Prices "render dynamically, link, don't quote" | Official machine-readable prices are available from the AWS Price List bulk API, with no credentials needed. `tools/fetch_prices.py` generates `tools/pricing.yaml` from it. | pricelist | 2026-12-12 |
+| C9 | Runtime has one consumption rate | The Price List has v1, v2, v2-x86 and **committed-baseline** (discounted) Runtime rates. | pricelist | 2026-12-12 |
+
+## Verified facts used by lessons
+
+### Amazon Bedrock
+
+| Fact | Source | Method | Date |
+|---|---|---|---|
+| Caching order is `tools → system → messages`, with up to 4 checkpoints. The cumulative prefix minimum is 512–4,096 tokens depending on the model. A checkpoint below the minimum still succeeds but isn't cached. TTL is 5 min (1 h on some Claude models). | [prompt-caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) | doc | 2026-12-12 |
+| There are three billing rates: input, cache write and cache read. Cache write can cost more than input; cache read costs less. | prompt-caching + Price List `cache_write_tokens_*` / `cache_read_tokens_*` | doc + pricelist | 2026-12-12 |
+| Implicit caching is best-effort. The cache lives on the server that processed the request. Cross-Region inference may increase cache writes. Caching isn't supported with batch. | prompt-caching | doc | 2026-12-12 |
+| Claude Fable 5.x, Mythos 5.x (gated), Haiku 5.5, Sonnet 5.5 and Opus 5.5 support caching: 512-token minimum, 4 checkpoints, 5 min / 1 h TTL, on system, messages and tools. | prompt-caching table | doc | 2026-12-12 |
+| Other per-model minimums: Sonnet 5, Sonnet 4.6 and Opus 4.8 need 1,024 tokens; Opus 4.5/4.6/4.7 and Haiku 4.5 need 4,096. | prompt-caching table | doc | 2026-12-12 |
+| Set a 1 h TTL per checkpoint with `{"cachePoint": {"type": "default", "ttl": "1h"}}`. Longer TTLs must come before shorter ones in the request. A `ttl` on a model that only supports 5 min returns a `ValidationException`. | prompt-caching | doc | 2026-12-12 |
+| Changing tools invalidates the system and message caches. Changing the system prompt invalidates the message cache. | prompt-caching | doc | 2026-12-12 |
+| On Claude, a checkpoint looks back about 20 content blocks for an already-cached prefix. A growing conversation with one checkpoint on the last message reads the previous turn and writes only the new blocks. | prompt-caching | doc + run (`tests/test_mock_bedrock.py`) | 2026-12-12 |
+| Automatic caching: on Converse, pass `additionalModelRequestFields={"cache_control": {"type": "ephemeral"}}`. It uses 1 of the 4 checkpoint slots. Supported on Haiku 4.5, Sonnet 4.6, Opus 4.7/4.8/5/5.5, Sonnet 5/5.5 and Haiku 5.5. | prompt-caching | doc | 2026-12-12 |
+| `usage.inputTokens` excludes cached tokens. Total input = `inputTokens + cacheReadInputTokens + cacheWriteInputTokens`. Responses can also include `cacheDetails` (shape not verified; the offline fake doesn't emit it). | prompt-caching | doc | 2026-12-12 |
+| Cache reads don't count toward rate limits. 1 h caching suits follow-ups that arrive after 5 min and side agents that run longer than 5 min. | prompt-caching | doc | 2026-12-12 |
+| Nova: 1K-token minimum, at most 20K tokens cached, 5 min TTL only, checkpoints in system and messages (not tools). Nova's implicit cache reuse isn't reported or billed as cache reads. | prompt-caching | doc | 2026-12-12 |
+| OpenAI GPT-5.6+ models cache with `prompt_cache_breakpoint` (30 min TTL, writes at 1.25×). Converse doesn't support explicit caching for them. | prompt-caching | doc | 2026-12-12 |
+| CountTokens is free. | [count-tokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) | doc | 2026-12-12 |
+
+### Amazon Bedrock re-check (2026-12-13)
+
+The official prompt-caching page was re-read on 2026-12-13. It now explicitly describes automatic caching as one top-level `cache_control` field on Converse (`additionalModelRequestFields={"cache_control": {"type": "ephemeral"}}`), which advances the cache checkpoint to the last cacheable block and uses one of four Claude checkpoint slots. It confirms the roughly 20-content-block lookback, TTL ordering (longer before shorter), Nova's 20K maximum and unreported/unbilled implicit cache reuse, and the 30-minute/1.25× cache-write terms for explicit GPT-5.6+ caching. The page's current Claude table includes Fable 5.2 and gated Mythos 5.2; current per-model minimums remain model-specific.
+
+The current [Strands Bedrock prompt-caching guide](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock-prompt-caching/) confirms automatic system/tool/message cache placement and `CacheConfig` TTL controls. The current [LangChain AWS middleware guide](https://docs.langchain.com/oss/python/integrations/middleware/aws) confirms `BedrockPromptCachingMiddleware`, Converse usage, TTL options, and that prompt caching does not replace a checkpointer for conversation persistence. Details are recorded in the framework rows below and the prompt-caching lesson.
+
+### AgentCore
+
+| Fact | Source | Method | Date |
+|---|---|---|---|
+| Runtime billing is per second, with a 1 s minimum and a 128 MB memory minimum. CPU isn't billed during I/O wait. Idle memory is reclaimed after 120 s (v2). Billing includes system overhead and code storage (ECR, or S3 for CodeZip). | [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) | doc | 2026-12-12 |
+| Agentic workloads typically spend 30–70% of their time in I/O wait. | AgentCore pricing | doc | 2026-12-12 |
+| Instances compute is EC2 plus a management fee, with sessions up to 14 days. | AgentCore pricing | doc | 2026-12-12 |
+| Short-term memory ingestion and retrieval are billed per GB, with each event counted at a 12 KB minimum and a 64 KB maximum. Storage is billed per GB-month on actual size over the TTL. | AgentCore pricing | doc | 2026-12-12 |
+| The pricing page's worked example uses decimal GB (100,000 × 12 KB = 1.2 GB). | AgentCore pricing | doc | 2026-12-12 |
+| Long-term memory is billed per stored record (hourly) and per retrieval request. Built-in-with-override costs less per stored record than built-in. | AgentCore pricing + Price List `LTM-Storage:Built-in-memory` / `Custom-memory` | doc + pricelist | 2026-12-12 |
+| The AgentCore CLI is installed with `npm install -g @aws/agentcore`. It needs Node ≥ 20.12 and uv. Uninstall the starter toolkit first (both install an `agentcore` command). | agentcore-cli README | doc | 2026-12-12 |
+
+### Frameworks (introspected)
+
+| Fact | Method | Date |
+|---|---|---|
+| `CacheConfig(strategy='auto'\|'anthropic', ttl=None, system_prompt_ttl=True, cache_key=None, tools_ttl=None, messages_ttl=None)` | introspect | 2026-12-12 |
+| `context_manager="auto"` truncates tool results over 1,500 tokens to a 750-token preview, summarizes `*` at 85% utilization keeping the last 4 messages, then falls back to emergency truncation. The `"agentic"` truncate threshold is 8,000. | introspect (`strands.context_manager` presets) | 2026-12-12 |
+| `AgentCoreMemoryConfig(memory_id, session_id, actor_id, retrieval_config=None, batch_size=1, flush_interval_seconds=None, context_tag='user_context', filter_restored_tool_context=False, persistence_mode=FULL, async_mode=False, ...)` | introspect | 2026-12-12 |
+| `RetrievalConfig(top_k=10, relevance_score=0.2, strategy_id=None, initialization_query=None)` | introspect | 2026-12-12 |
+| `SummarizationMiddleware(model, *, trigger, keep, token_counter, summary_prompt, trim_tokens_to_summarize, summarizer)` | introspect | 2026-12-12 |
+| `ClearToolUsesEdit(trigger=100000, clear_at_least=0, keep=3, clear_tool_inputs=False, exclude_tools=(), placeholder='[cleared]')` | introspect | 2026-12-12 |
+| `LLMToolSelectorMiddleware(*, model, system_prompt, max_tools, always_include, max_retries=1)` | introspect | 2026-12-12 |
+| `AgentCoreMemorySaver(memory_id, *, ..., checkpoint_format='legacy'\|'snapshot')` and `AgentCoreMemoryStore(*, memory_id, hierarchical_search=True)` (`memory_id` is keyword-only) | introspect | 2026-12-12 |
+| `count_tokens_approximately(messages, *, chars_per_token=4.0, extra_tokens_per_message=3.0, tools=None)` | introspect | 2026-12-12 |
+| One fake `bedrock-runtime` client (`tools/mocks/bedrock.py`, `FakeBedrockRuntime`) serves raw boto3, Strands `BedrockModel` and LangChain `ChatBedrockConverse` offline. The real frameworks build the real Converse request, so offline token counts reflect what each would send. `result.metrics.accumulated_usage` sums usage, including the cache fields, across calls. | run (`tests/test_framework_mocks.py`) | 2026-12-12 |
+| Strands `CacheConfig(strategy="auto")` on a Claude model adds a `cachePoint` after the system prompt and after the last message. It adds no separate checkpoint after the tool specs. That isn't needed: the cache prefix order is `tools → system → messages`, so the system checkpoint also covers the tools. In a 3-turn offline loop, turns 2 and 3 read the cached prefix. | run | 2026-12-12 |
+| LangChain `create_agent` with `BedrockPromptCachingMiddleware` caches the system prompt and up to 2 message positions. Cache usage appears in `usage_metadata["input_token_details"]` as `cache_creation` and `cache_read`. | run | 2026-12-12 |
+| `AgentCoreMemorySessionManager` puts retrieved long-term records in a `<user_context>…</user_context>` block at the **start of the latest user message**, not in the system prompt, so a cached system prefix stays valid. The default integration leaves the block in conversation history, so a later retrieval can add another copy; records below `relevance_score` are dropped client-side. | run (`FakeAgentCoreMemory`) | 2026-12-12 |
+| A Strands `AfterInvocationEvent` hook can remove the wrapped `<user_context>` block after the full invocation. The offline regression test verifies the block remains in both calls of a tool loop, is not retained in history, and is not replayed after restoring the same AgentCore Memory session. | run (`tests/test_framework_mocks.py::test_strands_agentcore_memory_context_is_not_repeated_in_tool_loop_or_restored_history`) | 2026-12-13 |
+| `strands.vended_plugins.cost_estimator.GenAIPricesEstimator` estimates USD cost per model call from usage and the prices bundled in the third-party `genai-prices` package. It makes no network calls and needs the `strands-agents[cost-estimator]` extra. This library uses `tools/pricing.yaml` (AWS Price List) instead, so every number traces to an AWS source. | introspect | 2026-12-12 |
+
+### Customer cost estimate (2026-12-13)
+
+These facts support [From prompt size to a customer cost estimate](../06-small-prompts-and-cost/customer-cost-estimate.md).
+
+| Fact | Source | Method | Date |
+|---|---|---|---|
+| The desired outcome of GENCOST05-BP01 is that "Maximum costs for an agent's runtime can be predicted based on the implemented stopping conditions". It recommends timeouts and token limits on model responses. | [GENCOST05-BP01](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost05-bp01.html) | doc | 2026-12-13 |
+| GENCOST03-BP02 recommends a response-length hyperparameter as a hard limit and a minimal response scheme. | [GENCOST03-BP02](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp02.html) | doc | 2026-12-13 |
+| AI cost budgets cover Amazon Bedrock, Kiro and AWS Quick, with alerts within minutes of usage and Daily, Weekly or Monthly periods. For Bedrock they track only token-priced inference; Provisioned Throughput and Guardrails aren't tracked. Email alerts go out in a daily summary at 9:00 UTC, and an SNS topic receives each alert as it fires. Per-user and per-group AI budgets are in preview and alert only. Standard Budgets data updates up to three times a day. | [Managing costs with AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html), [Creating an AI cost budget](https://docs.aws.amazon.com/cost-management/latest/userguide/create-ai-cost-budget.html) | doc | 2026-12-13 |
+| Blocking at 100% requires all of the following: an account-level budget created from the Organizations management account; all features and SCPs on; Bedrock only, with All models; no filter except up to 100 linked accounts. The SCP then denies `bedrock:InvokeModel*` (including Converse and ConverseStream), `bedrock:CreateModelInvocationJob` and `bedrock-mantle:CreateInference`. It doesn't apply to the management account, blocks all new Bedrock inference in covered accounts and doesn't stop running work. | [Blocking Amazon Bedrock usage with an AI budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-action-block-bedrock.html) | doc | 2026-12-13 |
+| Cost Anomaly Detection runs about three times a day. It can take up to 24 hours to detect an anomaly, and a new service needs 10 days of history. | [Cost Anomaly Detection](https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html) | doc | 2026-12-13 |
+| `CreateInferenceProfile` requires `inferenceProfileName` and `modelSource`. `tags` is optional. Application inference profiles track usage and costs. | [Create an application inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-create.html) | doc | 2026-12-13 |
+| Strands 1.69.0 `BeforeModelCallEvent` has the fields `invocation_state`, `projected_input_tokens` (an estimate, `None` if estimation failed) and `cancel`, of which only `cancel` is writable. Setting `cancel` to a string skips the model call and returns that string as the reply with `stop_reason` `end_turn`. `BeforeToolCallEvent` has `cancel_tool`. | introspect + run (offline, `FakeBedrockRuntime`) | introspect + run | 2026-12-13 |
+| LangChain 1.6.0 `ModelCallLimitMiddleware(*, thread_limit=None, run_limit=None, exit_behavior='end')` ends a run with "Model call limits exceeded: run limit (3/3)" or "thread limit (2/2)". `thread_limit` counts across turns of one checkpointed thread. `ToolCallLimitMiddleware(*, tool_name=None, thread_limit=None, run_limit=None, exit_behavior='continue')` returns "Tool call limit exceeded. Do not make additional tool calls." A `@before_model(can_jump_to=["end"])` guard can end a run before any model call. | introspect + run (offline, `FakeBedrockRuntime`) | introspect + run | 2026-12-13 |
+| bedrock-agentcore 1.30.0 `AgentCoreMemorySessionManager.retrieve_customer_context` runs on each `MessageAddedEvent` whose latest message is from the user. It makes one `retrieve_memories` call per namespace in `retrieval_config`, in parallel, and applies `relevance_score` on the client after retrieval. | introspect | 2026-12-13 |
+| Conversation, memory, Runtime and ceiling estimates in the lesson come from `tools.cost_model` with the 2026-12-12 price snapshot. Section sizes come from the retail case-study ledger (approx.). | run | 2026-12-13 |
+
+### Prompting guidance (vendor docs)
+
+| Fact | Source | Method | Date |
+|---|---|---|---|
+| Newer Claude models follow instructions closely. Soften aggressive emphasis such as "CRITICAL: You MUST use this tool when..." because it can cause over-triggering. Lint rule PL003 is based on this. | [Claude prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) | doc | 2026-12-12 |
+| Prefilling the assistant turn is not supported from Claude 4.6 onward. Use structured outputs, forced tool use or tagged answers instead. | Claude prompting best practices | doc | 2026-12-12 |
+| Explain the reason behind an instruction. Use 3–5 diverse examples wrapped in `<example>` tags. Use XML tags to separate instructions, context and input. | Claude prompting best practices | doc | 2026-12-12 |
+| Put long documents at the top and the query at the end. The vendor states this can improve response quality by up to 30% in its tests (a vendor claim, quoted as such). | Claude prompting best practices | doc | 2026-12-12 |
+
+### Pricing-page worked examples (test oracles)
+
+`tests/test_cost_model.py` reproduces both examples from `tools/pricing.yaml`. If a test fails after `fetch_prices.py` runs, the prices changed; re-read the page before you update the test.
+
+| Example | Page result | `cost_model.py` result | Date |
+|---|---|---|---|
+| Runtime: 60 s of active CPU at 1 vCPU; memory 300 s × 1 GB + 150 s × 2 GB + 150 s × 2.5 GB (consumption, v2 arm) | $0.006703 per session (each line rounded) | $0.006704 (unrounded) | 2026-12-12 |
+| Memory: 100,000 short-term events of 3 KB (billed at 12 KB), reads, storage, 10,000 built-in long-term records and 20,000 retrievals | $18.97 per month | $18.970000 | 2026-12-12 |
+
+The Runtime pricing table now lists only "Runtime microVMs v2" rates (arm and x86, consumption and committed baseline). The v1 rates still exist in the Price List but are legacy, so `fetch_prices.py` skips them. The default plan in `cost_model.py` is `consumption_v2_arm`.
+
+## AWS Price List snapshot (us-east-1)
+
+| Offer | publicationDate | Products |
+|---|---|---|
+| AmazonBedrockAgentCore | 2026-11-30 | 934 |
+| AmazonBedrock | 2026-12-11 | 1,106 |
+| AmazonBedrockFoundationModels | 2026-12-12 | 792 |
+
+Prices are not copied into prose. `tools/fetch_prices.py` regenerates `tools/pricing.yaml`, and lessons compute costs from it.
+
+Notes on the Price List data:
+- Amazon Nova prices are listed per 1,000 tokens in the `AmazonBedrock` offer. `fetch_prices.py` converts them to per 1M tokens to match the Claude entries.
+- Nova entries have no cache-write charge in the Price List. Nova 2 Lite has both a standard and a global (cross-Region) tier.
+- Batch, Flex and Priority usage types exist but are excluded from `pricing.yaml`. Lessons about those tiers link to the pricing page.

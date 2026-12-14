@@ -1,0 +1,16 @@
+name: travel-naive
+sections:
+  system: {file: ../../evals/prompts/case_studies/travel_naive.md}
+  tools:
+    - {name: search_flights, description: "Search flight options by origin, destination and dates."}
+    - {name: search_hotels, description: "Search available hotels."}
+    - {name: book_trip, description: "Book the selected itinerary and charge the payment method."}
+  memory: "Traveler history: prefers aisle seats, often travels with a colleague, once asked about flexible fares, and previously searched a different destination."
+  history:
+    - {role: user, content: "I might go to Denver this summer."}
+    - {role: assistant, content: "I can help plan a trip."}
+    - {role: user, content: "I like aisle seats and flexible fares."}
+    - {role: assistant, content: "I will remember those preferences."}
+  retrieved: "Old quote: different destination, expired fare, two travelers."
+  user: "Find a weekend flight to Denver. I have not given you the departure date."
+  output: 180
