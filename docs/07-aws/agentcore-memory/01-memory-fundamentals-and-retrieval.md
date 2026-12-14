@@ -10,14 +10,14 @@ Agents can continue across requests without replaying every prior turn if useful
 
 ### <a id="short-term-events-and-long-term-records"></a>Lesson 1 — Short-term events and long-term records [AC-Memory]
 
-Short-term memory stores raw events associated with a session; operations include `CreateEvent`, `ListEvents`, `GetEvent` and `ListSessions`. Long-term records are produced asynchronously by extraction and consolidation strategies. A write to short-term memory does not imply immediate long-term availability. If no strategy is configured, there is no long-term extraction. AWS [Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) and APIs checked 2026-12-13.
+Short-term memory stores raw events associated with a session; operations include `CreateEvent`, `ListEvents`, `GetEvent` and `ListSessions`. Long-term records are produced asynchronously by extraction and consolidation strategies, which run after events are stored with `CreateEvent` or data is submitted with `IngestData`. A write to short-term memory does not imply immediate long-term availability. If no strategy is configured, there is no long-term extraction. Events can also carry key-value metadata that `ListEvents` can filter on, but that metadata is not encrypted with a customer-managed key. (AWS [Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html), fetched 2026-12-13.)
 
 **Measure:** event volume/bytes, extraction usage/latency, record count, retrieval tokens and fact recall.
 **Trade-off:** raw event retention offers chronology but costs storage/read/ingestion and may contain sensitive content.
 
 ### <a id="memory-strategy-selection"></a>Lesson 2 — Select memory strategies deliberately [AC-Memory]
 
-Built-in strategies include semantic, user preference, summary and episodic. A Memory resource supports a maximum of **six strategies** ([AgentCore Memory quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), checked 2026-12-13). Strategy configurations control what is extracted and consolidated, not a guarantee of what will be recalled. No unused strategy should be enabled by default.
+Built-in strategies include semantic, user preference, summary and episodic. A Memory resource supports a maximum of **six strategies** ([AgentCore Memory quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13 while writing the Memory technique page). Strategy configurations control what is extracted and consolidated, not a guarantee of what will be recalled. No unused strategy should be enabled by default.
 
 **Measure:** retained records by strategy, relevant result ratio, prompt size and model charges.
 **Trade-off:** managed built-ins reduce operations work but may constrain prompt/model control; overrides add model access/usage and operational responsibilities.
@@ -128,25 +128,27 @@ Store allowed preference facts in actor-scoped memory with provenance and expira
 
 **Quiz**
 
-1. Is long-term memory necessarily ready as soon as an event is written?
-2. Which storage answers “what happened in this session”?
-3. Does a namespace alone provide access control?
+1. A user says "I'm vegetarian" in turn 3. In turn 4 of the same session your agent queries long-term memory and finds nothing. Is the memory broken? What do you check, and where does the fact live meanwhile?
+2. Your agent must reconstruct exactly what the user said last Tuesday in a support session. Which store do you read, and which operations?
+3. A retrieval call uses a namespace built from a `userId` field that the model fills in. What is the risk, and what do you change?
+4. You set `topK` to 100 "to be safe". What are two costs?
 
 <details><summary>Answers</summary>
 
-1. No; extraction and consolidation are asynchronous.
-2. Short-term event history.
-3. No; enforce actor/tenant authorization separately.
+1. Not necessarily. Extraction and consolidation are asynchronous, so a new fact is usually not retrievable mid-session, and no record appears at all if no strategy is configured. Check that a strategy exists and wait for extraction. Meanwhile the fact is in short-term events and in the session history.
+2. Short-term event history: `ListSessions` to find the session, `ListEvents` to read it and `GetEvent` for a specific event.
+3. A model-supplied identifier can point at another user's namespace, and a namespace is a filter, not authorization. Derive actor and session IDs from trusted application context.
+4. More retrieved tokens in the prompt, which adds noise and cost, and a larger privacy surface if a scope is too broad.
 
 </details>
 
 ## 10. Sources
 
-- [AgentCore Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) — checked 2026-12-13.
-- [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html) — checked 2026-12-13.
-- [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) — checked 2026-12-13.
-- [Customize a built-in strategy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-custom-strategy.html) — checked 2026-12-13.
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.
-- [Repository verification log](../../reference/verification-log.md) and [open questions](../../reference/open-questions.md) — reviewed 2026-12-13.
+- [AgentCore Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html) — fetched 2026-12-13 (confirmed: events, `IngestData`, async extraction, metadata not CMK-encrypted).
+- [RetrieveMemoryRecords API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_RetrieveMemoryRecords.html) and [SearchCriteria API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_SearchCriteria.html) — fetched earlier on 2026-12-13 for the Memory technique page (confirmed: `topK` 1–100).
+- [AgentCore Memory quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — fetched earlier on 2026-12-13 (confirmed: 6 strategies).
+- [Customize a built-in strategy](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-custom-strategy.html) — not re-fetched in this revision.
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched earlier on 2026-12-13.
+- [Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — fetched 2026-12-13.
+- [Repository verification log](../../reference/verification-log.md) and [open questions](../../reference/open-questions.md).
 

@@ -10,15 +10,17 @@ An agent with many tools carries large schemas even when most tools are irreleva
 
 ### <a id="gateway-semantic-tool-search"></a>Lesson 1 — Gateway semantic tool search [AC-Runtime] [Any]
 
-Enable semantic search for a Gateway and query the `x_amz_bedrock_agentcore_search` tool with a natural-language request. It returns relevant tool definitions for subsequent selection; it does not itself execute the selected business action. Gateway is an MCP-compatible endpoint with authentication and governed target connections. Semantic search availability is Region/configuration-specific. AWS [Gateway search guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html) and [Gateway guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) checked 2026-12-13.
+Enable semantic search for a Gateway and query the `x_amz_bedrock_agentcore_search` tool with a natural-language request. It returns relevant tool definitions for subsequent selection; it does not itself execute the selected business action. Gateway is an MCP-compatible endpoint with authentication and governed target connections. Semantic search must be enabled when the gateway is created, and it is available only in the Regions listed on the AWS page (18 at the time of fetch, including us-east-1, us-west-2 and eu-west-1). The request needs the gateway's authorization header and an `MCP-Protocol-Version` your gateway supports. AWS [Gateway search guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html), fetched 2026-12-13. The [Gateway guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) was not re-fetched in this revision.
 
 **Measure:** count search/invocation calls, returned tool-schema tokens, tool-selection accuracy, latency and Gateway operations.
 **Trade-off:** Search adds a call and can return a poor match; validate the returned tool, arguments and authorization.
 
-**Illustrative MCP request body only—not executed.** It requires a configured Gateway endpoint and supported protocol; no Gateway client or AWS request is made here.
+**Illustrative MCP request—not executed.** It follows the shape on AWS's search page (JSON-RPC over HTTP POST to the gateway's `/mcp` endpoint, with `Authorization` and `MCP-Protocol-Version` headers). It requires a configured Gateway; no Gateway client or AWS request is made here.
 
 ```json
 {
+  "jsonrpc": "2.0",
+  "id": "{{request_name}}",
   "method": "tools/call",
   "params": {
     "name": "x_amz_bedrock_agentcore_search",
@@ -29,21 +31,21 @@ Enable semantic search for a Gateway and query the `x_amz_bedrock_agentcore_sear
 
 ### <a id="harness-allowedtools"></a>Lesson 2 — Harness `allowedTools` and least privilege [AC-Runtime]
 
-Harness `allowedTools` selects which configured/built-in tools the agent can use in an invocation. Prefer explicit selectors to a wildcard unless every configured and built-in capability is intended. AWS documents that the recommended built-in tool set adds **approximately 3,000 input tokens per model request**; this is a service-doc estimate that varies by model and tool definitions, not a local measurement. It remains open question Q11. Tool definitions consume input even when not called. (AWS [Harness tools](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html), checked 2026-12-13.)
+Harness `allowedTools` selects which configured/built-in tools the agent can use in an invocation. Prefer explicit selectors to a wildcard. When `allowedTools` is omitted or set to `["*"]`, the Harness uses the current recommended built-in set, which includes `shell` and the `read`, `write` and `edit` filesystem tools, and AWS says that set can gain tools over time. Selectors look like `shell`, `@builtin/read`, `@my-gateway` (all tools of one Gateway) or `@my-gateway/orders___Start*` (a glob); each entry is 1 to 64 characters. AWS documents that the recommended built-in tool set adds **approximately 3,000 input tokens per model request**; this is a service-doc estimate that varies by model, not a local measurement (open question Q11). Tool definitions consume input even when not called. For supported Bedrock models using `converse_stream`, the Harness includes the system prompt, tool definitions and history in prompt caching automatically, which lowers the price of repeating those tokens but does not remove them from context. (AWS [Harness tools](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html), fetched 2026-12-13.)
 
 **Measure:** record tool-definition tokens before/after, discovery overhead and tool-selection quality.
 **Trade-off:** Over-restricting can prevent task completion; over-broad tool access increases context and potential impact. `allowedTools` controls LLM tool selection during `InvokeHarness`, not direct command APIs/IAM.
 
 ### <a id="harness-truncation-and-retrieve-context"></a>Lesson 3 — Harness truncation and `retrieve_context` [AC-Runtime]
 
-Harness truncation supports `sliding_window`, `summarization` or `none`. The built-in `retrieve_context` moves tool results larger than **approximately 1,500 tokens** out of active context and leaves a preview; it can retrieve full output later. Defaults and exact behavior may change, so inspect current Harness documentation. The preview threshold is a documented approximate value, not a measured value for every model/result. (AWS [Harness tools](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html) and [cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html), checked 2026-12-13.)
+Harness truncation supports `sliding_window`, `summarization` or `none`. The built-in `retrieve_context` selector moves each tool result larger than **approximately 1,500 tokens** out of active context and leaves a preview; the agent can retrieve the full result later. It only applies when `retrieve_context` is permitted in `allowedTools`. The threshold is a documented approximate value, not a measured value for every model or result. (AWS [Harness tools](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html), fetched 2026-12-13. The truncation strategies come from the [Harness operations page](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html), not re-fetched in this revision.)
 
 **Measure:** count prompt tokens after truncation, full-result retrieval calls, preview usefulness and answer correctness.
 **Trade-off:** A preview may omit a needed value; retrieval adds a tool operation. Summarization can lose details and use model tokens.
 
 ### <a id="harness-memory-and-prompt-caching"></a>Lesson 4 — Harness memory and prompt caching [AC-Runtime] [AC-Memory] [Bedrock]
 
-Harness managed memory persists raw short-term session events and can extract long-term records. Managed Memory can be enabled by default for a new Harness; disable it when unused and understand the standard Memory charges. Prompt caching may reduce repeated eligible input processing, but does not replace Harness memory or conversation persistence. See [Harness Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html), checked 2026-12-13.
+Harness managed memory persists raw short-term session events and can extract long-term records. Managed Memory can be enabled by default for a new Harness; disable it when unused and understand the standard Memory charges. Prompt caching may reduce repeated eligible input processing, but does not replace Harness memory or conversation persistence. See [Harness Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) (not re-fetched in this revision).
 
 **Measure:** memory event/record/retrieval usage, cache read/write counters, total context and model calls.
 **Trade-off:** Memory creates persistent data and charges; caching does not persist conversations. Use managed or bring-your-own Memory intentionally.
@@ -108,9 +110,13 @@ gateway_client = MCPClient(
     lambda: streamablehttp_client(url=gateway_endpoint, headers=auth_headers)
 )
 with gateway_client:
+    # list_tools_sync() is paginated; AWS's example loops on pagination_token.
+    # Loading every tool defeats the purpose of search, so keep only the search tool.
+    all_tools = gateway_client.list_tools_sync()
+    search_only = [t for t in all_tools if t.tool_name == "x_amz_bedrock_agentcore_search"]
     agent = Agent(
-        system_prompt="Discover only tools needed for the current task.",
-        tools=gateway_client.list_tools_sync(),
+        system_prompt="Search for the tool you need, then use it.",
+        tools=search_only,
     )
 ```
 
@@ -128,10 +134,13 @@ client = MultiServerMCPClient({
     }
 })
 tools = await client.get_tools()
-agent = create_agent(model, tools=tools, system_prompt=stable_prompt)
+# Keep only the search tool, as AWS's own example does, so the model does not
+# receive every tool schema on every call.
+search_only = [t for t in tools if t.name == "x_amz_bedrock_agentcore_search"]
+agent = create_agent(model, tools=search_only, system_prompt=stable_prompt)
 ```
 
-These MCP integration examples are schematic: verify the current framework adapter and gateway protocol version. Do not embed credentials in source code; no live Gateway was contacted.
+These MCP integration examples are schematic. After the search returns tool definitions, your application still has to make the selected tools callable, which these fragments do not show. Verify the current framework adapter and gateway protocol version. Do not embed credentials in source code; no live Gateway was contacted.
 
 ## 8. Pitfalls
 
@@ -155,27 +164,25 @@ Expose only the order lookup and policy retrieval capabilities needed, use Gatew
 
 **Quiz**
 
-1. What is the distinction between Gateway semantic search and a business tool invocation?
-2. Is the documented built-in tool overhead a locally measured result?
-3. Does `allowedTools` replace IAM?
+1. Your Harness has `allowedTools` omitted. A security reviewer asks what the agent can do. What is the answer, and what do you write instead?
+2. You attach a Gateway with 200 tools and load every tool schema into the agent. Search is enabled, but token use is unchanged. Why, and what do you change?
+3. A tool returns a 6,000-token JSON result and the agent only needs one field. Which built-in selector helps, and what must you keep in `allowedTools` for it to work?
+4. A teammate says `allowedTools` removes `shell`, so nobody can run commands. Is that enough?
 
 <details><summary>Answers</summary>
 
-1. Search discovers relevant tool definitions; the agent later invokes a selected tool.
-2. No; it is an approximate service-document estimate and can vary.
-3. No; IAM and service authorization remain independent enforcement layers.
+1. Omitting it means the current recommended built-in set, including `shell` and the `read`, `write` and `edit` filesystem tools, and the set can grow. Write an explicit list such as `["read", "@orders-gateway/orders___Get*"]`.
+2. Search only saves tokens if the model sees the search tool instead of all schemas. Load only `x_amz_bedrock_agentcore_search` and let the search results supply the other definitions.
+3. `retrieve_context`, which replaces results over about 1,500 tokens with a preview and lets the agent fetch the full result. It must be permitted in `allowedTools`.
+4. No. `allowedTools` only scopes the model's tool selection in `InvokeHarness`. `InvokeAgentRuntimeCommand` is a separate API with its own IAM action, so withhold `bedrock-agentcore:InvokeAgentRuntimeCommand` where direct commands must not run.
 
 </details>
 
 ## 10. Sources
 
-- [AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) — checked 2026-12-13.
-- [Gateway semantic tool search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html) — checked 2026-12-13.
-- [Harness overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html) — checked 2026-12-13.
-- [Harness tools and `allowedTools`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html) — checked 2026-12-13.
-- [Harness models and instructions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-models.html) — checked 2026-12-13.
-- [Harness memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) — checked 2026-12-13.
-- [Harness operations and costs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — checked 2026-12-13.
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [Repository open questions](../../reference/open-questions.md#not-verified-in-research) — reviewed 2026-12-13.
+- [Gateway semantic tool search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html) — fetched 2026-12-13 (confirmed: `x_amz_bedrock_agentcore_search`, enable at creation, Region list, request shape).
+- [Harness tools and `allowedTools`](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-tools.html) — fetched 2026-12-13 (confirmed: wildcard behavior, selectors, about 3,000 and 1,500 token figures, automatic caching, `InvokeAgentRuntimeCommand`).
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched earlier on 2026-12-13.
+- [AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html), [Harness overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html), [Harness models](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-models.html), [Harness memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-memory.html) and [Harness operations](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — not re-fetched in this revision.
+- [Repository open questions](../../reference/open-questions.md#not-verified-in-research).
 

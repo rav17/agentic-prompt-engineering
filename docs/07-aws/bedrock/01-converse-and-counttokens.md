@@ -10,7 +10,7 @@ Bedrock Converse provides a common conversation shape for supported models, incl
 
 ### <a id="converse-request-shape"></a>Lesson 1 — Converse request shape [Bedrock]
 
-Build a request from stable system content, conversation messages, optional tool configuration and `inferenceConfig` fields such as `maxTokens`, temperature, top-p and stop sequences. Use model-supported fields and read the model-family guide. The response includes assistant output and usage fields; cache usage fields apply only when the model/request uses caching. See [Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html), checked 2026-12-13.
+Build a request from stable system content, conversation messages, optional tool configuration and `inferenceConfig` fields such as `maxTokens`, temperature, top-p and stop sequences. Use model-supported fields and read the model-family guide. The response includes assistant output and usage fields; cache usage fields apply only when the model/request uses caching. See [Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) (not re-fetched in this revision).
 
 **Illustrative request fragment—not executed.** `client`, `model_id` and prompt values are application-provided; this documentation does not call Bedrock.
 
@@ -29,7 +29,7 @@ usage = response.get("usage", {})
 
 ### <a id="counttokens-preflight"></a>Lesson 2 — CountTokens pre-flight [Bedrock]
 
-`CountTokens` estimates the tokens that would be charged for the same model input and does not incur a service charge. It requires `bedrock:CountTokens`; some Claude models available only through cross-Region inference do not support the runtime CountTokens endpoint and need Anthropic `count_tokens` through `bedrock-mantle`. The model tokenizer is model-specific. These details were checked in the [AWS CountTokens guide](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) on 2026-12-13.
+`CountTokens` estimates the tokens that would be charged for the same model input and does not incur a service charge. It requires `bedrock:CountTokens`; some Claude models available only through cross-Region inference do not support the runtime CountTokens endpoint and need Anthropic `count_tokens` through `bedrock-mantle`. The model tokenizer is model-specific. These details were confirmed in the [AWS CountTokens guide](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html), fetched 2026-12-13. The guide also says the AWS SDKs do not expose a method for the `bedrock-mantle` call, so you send it as a SigV4-signed or API-key HTTP request.
 
 **Illustrative live-service call—not executed.** It requires Bedrock credentials, permission and an eligible model/endpoint. No local fake implements this exact CountTokens request; offline estimation tests are in [test_token_budget.py](../../../tests/test_token_budget.py).
 
@@ -46,7 +46,7 @@ print(result["inputTokens"])
 
 ### <a id="usage-fields-and-cost"></a>Lesson 3 — Read usage fields [Bedrock]
 
-For Converse, use `usage.inputTokens`, `usage.outputTokens` and, when present, `usage.cacheReadInputTokens` / `usage.cacheWriteInputTokens`. Cached input is excluded from `inputTokens`; sum ordinary input plus read and write counts for total input tokens. Map usage to the current model/Region rate with [`tools/cost_model.py`](../../../tools/cost_model.py), not a fixed price string.
+For Converse, use `usage.inputTokens`, `usage.outputTokens` and, when present, `usage.cacheReadInputTokens` / `usage.cacheWriteInputTokens`. Cached input is excluded from `inputTokens`; sum ordinary input plus read and write counts for total input tokens. The `TokenUsage` page ([fetched 2026-12-13](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_TokenUsage.html)) also lists an optional `cacheDetails` array that breaks cache writes down by TTL (1h before 5m). Map usage to the current model/Region rate with [`tools/cost_model.py`](../../../tools/cost_model.py), not a fixed price string.
 
 **Illustrative usage-reading fragment—not run standalone or tested verbatim.** `response` must come from an application call. Related mocked Converse cache usage is covered by the [cache example test](../../../examples/m07_bedrock_prompt_caching/test_example.py) and [framework mock tests](../../../tests/test_framework_mocks.py); no live call is made.
 
@@ -136,23 +136,24 @@ Run the prompt through `tools.token_budget.py` and label results **approx.**. Fo
 
 **Quiz**
 
-1. Is CountTokens charged as inference?
-2. Which fields are needed to distinguish cached reads/writes from ordinary input?
-3. Does CountTokens estimate output tokens?
+1. A Converse response reports `inputTokens` 120, `cacheReadInputTokens` 1,800 and `cacheWriteInputTokens` 0. How many input tokens did the request contain, and which rate applies to each part?
+2. Your preflight check calls `count_tokens` for a Claude model and gets a validation error, although your IAM policy allows `bedrock:CountTokens`. What is the likely cause and what does AWS document as the alternative?
+3. A preflight check passes a 3,000-token input under your budget, but the final bill is higher than the CountTokens estimate. Name a reason that is not a bug.
 
 <details><summary>Answers</summary>
 
-1. No, the API does not incur charges.
-2. `inputTokens`, `cacheReadInputTokens` and `cacheWriteInputTokens`.
-3. No; it reports input token count for the provided request.
+1. 1,920 input tokens (120 + 1,800 + 0), because cached tokens are excluded from `inputTokens`. The 120 are billed at the ordinary input rate and the 1,800 at the cache-read rate.
+2. The model does not support CountTokens on `bedrock-runtime`, for example a Claude model offered only through cross-Region inference. AWS documents Anthropic's `count_tokens` on the `bedrock-mantle` endpoint, using the `bedrock-mantle:CountTokens` action.
+3. CountTokens counts input only. Output tokens (and any thinking tokens) are billed on top, and an agent may make more than one call per task.
 
 </details>
 
 ## 10. Sources
 
-- [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) — checked 2026-12-13.
-- [Amazon Bedrock CountTokens guide](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) — checked 2026-12-13.
-- [Amazon Bedrock CountTokens API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html) — checked 2026-12-13.
-- [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) — checked 2026-12-13.
-- [Repository tools and pricing snapshot](../../../tools/README.md) — reviewed 2026-12-13.
+- [Amazon Bedrock CountTokens guide](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) — fetched 2026-12-13 (confirmed: no charge, model-specific, `bedrock:CountTokens`, `bedrock-mantle` alternative).
+- [Amazon Bedrock TokenUsage](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_TokenUsage.html) — fetched 2026-12-13 (confirmed: usage and cache fields).
+- [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) — not re-fetched in this revision.
+- [Amazon Bedrock CountTokens API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_CountTokens.html) — not re-fetched in this revision.
+- [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) — fetched 2026-12-13 for the optimization and routing sections only.
+- [Repository tools and pricing snapshot](../../../tools/README.md).
 

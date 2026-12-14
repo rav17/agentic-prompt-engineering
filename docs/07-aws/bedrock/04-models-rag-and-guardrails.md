@@ -15,21 +15,21 @@ Use the repository's [model reference](../../reference/models.md) as a starting 
 
 ### <a id="service-tiers-batch-and-routing"></a>Lesson 2 — Service tiers, routing and batch [Bedrock]
 
-Converse and supported integrations expose service-tier options; actual availability is model/API-specific. Intelligent Prompt Routing has model-family eligibility that remains unresolved in [Q6](../../reference/open-questions.md#not-verified-in-research). Batch fits asynchronous workloads, but [prompt caching is unsupported with batch inference](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html). Check the official pricing/availability pages instead of repeating a discount claim.
+Converse and supported integrations expose service-tier options; actual availability is model/API-specific. Intelligent Prompt Routing routes within one model family, and AWS's own pages disagree on which families it supports (see [Q6](../../reference/open-questions.md#not-verified-in-research)), so check the console for the current routers. AWS's pricing page lists a per-request router charge on top of model usage. Batch fits asynchronous workloads, but [prompt caching is unsupported with batch inference](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html). Check the official pricing/availability pages instead of repeating a discount claim.
 
 **Effect / measure:** Compare eligible rate, throughput, queueing, routing overhead, failures and quality for the actual workload.
 **Trade-offs:** Batch changes latency/operational pattern; routing mistakes can cost more than a single model path.
 
 ### <a id="knowledge-bases-retrieval"></a>Lesson 3 — Knowledge Bases retrieval [Bedrock]
 
-Retrieve only source passages needed for a specific question. Use `Retrieve`/`RetrieveAndGenerate` with filters and current retrieval settings. The Knowledge Bases query guide documents up to **five chunks** returned by default; `numberOfResults` is a maximum, so set it explicitly and verify current API/agent behavior. The [query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) and [Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html) were checked 2026-12-13.
+Retrieve only source passages needed for a specific question. Use `Retrieve`/`RetrieveAndGenerate` with filters and current retrieval settings. The Knowledge Bases query guide documents up to **five chunks** returned by default; `numberOfResults` is a maximum, so set it explicitly and verify current API/agent behavior. The [query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) and [Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html) pages were not re-fetched in this revision, so confirm the default against the current page. AWS's pricing page also lists Knowledge Bases charges per Retrieve call, so every extra retrieval in an agent loop is a billed call, not only extra tokens.
 
 **Effect / measure:** Count passage tokens and retrieval/reranking calls; compare grounded accuracy, recall and citations against a full-source baseline.
 **Trade-offs:** A low result count can miss evidence. Metadata filters must be trustworthy and should enforce tenant access outside the model.
 
 ### <a id="guardrails-text-scope"></a>Lesson 4 — Guardrails scope and cost [Bedrock]
 
-Choose which request content Guardrails screens and understand model/API-specific configuration. The prompt-attack filter has documented input requirements for `InvokeModel`; the relevant guardrail content tags identify text to evaluate. Guardrails do not automatically evaluate tool definitions or tool results, so separately validate retrieved/tool output. The text-unit size and rate remain open question Q7; no numeric price is stated.
+Choose which request content Guardrails screens and understand model/API-specific configuration. The prompt-attack filter has documented input requirements for `InvokeModel`; the relevant guardrail content tags identify text to evaluate. AWS's content-filter page says that in tool-use workloads the filters do not evaluate tool results (`toolResult`), tool definitions (`toolSpec`) or model-generated tool-call arguments, so validate retrieved and tool output separately. Guardrails are billed in text units of up to 1,000 characters each, per safeguard you enable. A 200-character user message is 1 unit, a 1,500-character answer is 2 units, and a 5,600-character text is 6 units (pricing page, fetched 2026-12-13). The per-unit rates are recorded with their fetch date in [Q7](../../reference/open-questions.md#not-verified-in-research), not in this lesson.
 
 **Effect / measure:** Measure screened text, false positives/negatives and all service calls using current pricing.
 **Trade-offs:** Latest-turn-only screening can leave history or tool data unchecked. Use a scope that fits the threat model.
@@ -91,7 +91,7 @@ The retrieval and Guardrails configuration is deliberately left at an applicatio
 - Prompt injection can arrive in documents and tool output.
 - Guardrails do not replace authorization or source validation.
 - Model access, service tier, feature support, and rates vary by Region and model.
-- Intelligent Prompt Routing support matrix and Guardrails text-unit pricing remain open questions.
+- The Intelligent Prompt Routing support matrix is an open question (Q6); Guardrails rates are in Q7 with a fetch date.
 
 ## 9. Exercise and self-check quiz
 
@@ -105,26 +105,28 @@ Use configured model aliases and verify Region access. Apply trusted tenant meta
 
 **Quiz**
 
-1. What must be counted alongside retrieved prompt tokens?
-2. Do Guardrails automatically inspect tool results?
-3. Is the Knowledge Bases default result count a universal recommendation?
+1. An agent retrieves 5 passages three times per task, and each Retrieve call is billed. Your token estimate covers only the passages. What is missing?
+2. A web-search tool returns a page with hidden instructions. The Converse call has a guardrail with content filters. Why might the guardrail not catch it, and what do you add?
+3. A tenant filter is applied by the model through a tool argument that the model fills in. A user asks for another tenant's documents. Where should the filter be enforced?
+4. A 4,200-character document is screened by Guardrails on every turn for 20 turns. How many text units is that, and what does it tell you about screening history?
 
 <details><summary>Answers</summary>
 
-1. Retrieval/reranking calls, model usage and any follow-up retrievals.
-2. No; validate tool and retrieved content explicitly.
-3. No; it is an API default for the referenced operation and should be tested for the task.
+1. The Retrieve calls themselves (3 per task), any reranking, and the model tokens for the follow-up calls.
+2. Content filters do not evaluate tool results, tool definitions or tool-call arguments. Add explicit validation of the tool output (and a separate guard such as the ApplyGuardrail API on that text) before the agent uses it.
+3. In the retrieval layer, from trusted identity, not from a model-supplied argument.
+4. 5 units per pass (4,200 characters at up to 1,000 per unit, rounded up), so 100 units over 20 turns. Re-screening unchanged history multiplies cost, so decide deliberately which content needs screening each turn.
 
 </details>
 
 ## 10. Sources
 
-- [Amazon Bedrock model cards](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) and [regional availability](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html) — checked 2026-12-13.
-- [Amazon Bedrock service pricing](https://aws.amazon.com/bedrock/pricing/) — checked 2026-12-13.
-- [Amazon Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.
-- [Knowledge Bases Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html) — checked 2026-12-13.
-- [Knowledge Bases query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) — checked 2026-12-13.
-- [Guardrails prompt-attack filter](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-prompt-attack.html) — checked 2026-12-13.
-- [AWS Intelligent Prompt Routing](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html) — checked 2026-12-13; support-matrix uncertainty remains in Q6.
-- [Repository open questions](../../reference/open-questions.md) — reviewed 2026-12-13.
+- [Amazon Bedrock service pricing](https://aws.amazon.com/bedrock/pricing/) — fetched 2026-12-13 (confirmed: Guardrails text units, Knowledge Bases per-call charges, router charge).
+- [Guardrails content filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-content-filters) — found in a search on 2026-12-13; the snippet confirmed that tool results, tool definitions and tool-call arguments are not evaluated. The full page was not fetched.
+- [Amazon Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — fetched 2026-12-13 for the caching lesson (confirmed: unsupported with batch inference).
+- [Amazon Bedrock model cards](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) and [regional availability](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html) — not re-fetched in this revision.
+- [Knowledge Bases Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html) and [query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) — not re-fetched in this revision (the five-result default was confirmed earlier in this project).
+- [Guardrails prompt-attack filter](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-prompt-attack.html) — not re-fetched in this revision.
+- [AWS Intelligent Prompt Routing](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-routing.html) — fetched 2026-12-13; disagreement with the pricing page is logged in Q6.
+- [Repository open questions](../../reference/open-questions.md).
 

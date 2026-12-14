@@ -10,14 +10,14 @@ AgentCore Runtime supports agent code in isolated microVM sessions with usage-ba
 
 ### <a id="runtime-metering-dimensions"></a>Lesson 1 — Runtime metering dimensions [AC-Runtime]
 
-For Runtime microVM consumption, the pricing page documents per-second actual CPU and memory consumption, a **1-second minimum**, a **128 MB minimum memory** and memory reclamation after **120 seconds** idle for Runtime v2. CPU is not billed during I/O wait when no background process consumes CPU; memory remains billable during the session lifecycle until it is reclaimed/terminated. Billing includes system overhead and code storage may be separately charged. Source: [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/), checked 2026-12-13.
+For Runtime microVM consumption, the pricing page documents per-second actual CPU and memory consumption, a **1-second minimum**, a **128 MB minimum memory** and memory reclamation after **120 seconds** idle for Runtime v2. CPU is not billed during I/O wait when no background process consumes CPU; memory remains billable during the session lifecycle until it is reclaimed/terminated. Billing includes system overhead and code storage may be separately charged. Source: [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/), fetched 2026-12-13 while verifying the Runtime technique page.
 
 **Measure:** active CPU-seconds, memory size/time, cold starts, session duration, code artifact storage and data transfer. Verify usage against Cost Explorer/CUR.
 **Trade-off:** Runtime traces expose workload, but do not alone prove billed amounts.
 
 ### <a id="session-lifecycle-and-stop"></a>Lesson 2 — Session lifecycle and stop [AC-Runtime]
 
-For microVM Runtime, `idleRuntimeSessionTimeout` defaults to **900 seconds** and `maxLifetime` to **28,800 seconds**; permitted values are **60–28,800 seconds**, with idle timeout no greater than max lifetime. Instances compute permits **60–1,209,600 seconds**, subject to its capacity-provider lifetime. `stop_runtime_session` terminates a finished session early. Source checked 2026-12-13: [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html), [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) and [Harness cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html).
+For microVM Runtime, `idleRuntimeSessionTimeout` defaults to **900 seconds** and `maxLifetime` to **28,800 seconds**; permitted values are **60–28,800 seconds**, with idle timeout no greater than max lifetime. Instances compute permits **60–1,209,600 seconds**, subject to its capacity-provider lifetime. `stop_runtime_session` terminates a finished session early. Sources fetched 2026-12-13 for the Runtime technique page: [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html), [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) and [Harness cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html).
 
 **Measure:** billed memory-time, idle sessions, cold starts and incomplete resume attempts.
 **Trade-off:** Shorter idle limits can create more cold starts. Session state is ephemeral; persist needed data separately.
@@ -31,7 +31,7 @@ Harness provides `maxIterations`, `timeoutSeconds`, `maxTokens`, and configured 
 
 ### <a id="runtime-env-and-prompts"></a>Lesson 4 — Keep runtime environment configuration small [AC-Runtime]
 
-Runtime environment variables have a verified aggregate **4 KB** limit ([AgentCore Runtime quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), checked 2026-12-13). Keep secrets in an approved secrets/identity system and use variables for small configuration values. Load large prompt assets by a versioned file or managed prompt reference.
+Runtime environment variables have a verified aggregate **4 KB** limit ([AgentCore Runtime quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13). Keep secrets in an approved secrets/identity system and use variables for small configuration values. Load large prompt assets by a versioned file or managed prompt reference.
 
 **Measure:** deployment configuration size, prompt load errors, actual prompt duplication and version consistency.
 **Trade-off:** External prompt retrieval adds dependency/permissions; packaged files need deployment updates.
@@ -45,7 +45,7 @@ AgentCore Observability provides traces/logs/metrics; Harness emits model/tool/m
 
 ### CLI deployment guidance
 
-The current official AgentCore CLI is installed with `npm install -g @aws/agentcore`; the code-based getting-started guide identifies Node.js **20.12 or later**, Python and `uv` prerequisites. Strands templates exist; LangGraph code should be brought as user code through the CLI/runtime integration rather than assuming a dedicated LangGraph template. The repo verification log checked template/API details on 2026-12-12; recheck current CLI docs before deployment.
+The current official AgentCore CLI is installed with `npm install -g @aws/agentcore`; the code-based getting-started guide (fetched 2026-12-13) lists Node.js **20.12 or later**, Python 3.10 or later and `uv` as prerequisites. `agentcore create --name X` with no `--template` creates a managed harness project, and a code-based project needs a `--template` such as `agent-python-strands`. The guide lists Strands, LangChain and the Vercel AI SDK as frameworks for code-based agents, so LangGraph code is brought as user code rather than from a dedicated template. Recheck current CLI docs before deployment.
 
 **No deployment is performed here.** Creating/deploying a Runtime can create billable resources and requires explicit approval.
 
@@ -133,24 +133,27 @@ Use offline or existing trace data to map each stage and record task timestamps,
 
 **Quiz**
 
-1. Is Runtime CPU billed for time waiting on a model response?
-2. What remains distinct from CPU consumption during an idle wait?
-3. What is the correct source to verify actual charges?
+1. A session runs 10 minutes but spends 9 of them waiting on a model and tools. A teammate prices it as 10 minutes of CPU. What is wrong, and what is still billed during the waits?
+2. A user closes the chat after the answer, and the session sits idle with the defaults. For how long can memory stay billable, and what do you change?
+3. Your Harness agent hits `maxIterations` halfway through a refund workflow. What should the agent return, and why does it matter that session state is ephemeral?
+4. You put a 6 KB system prompt into an environment variable. What happens, and where should it go?
 
 <details><summary>Answers</summary>
 
-1. Not if no process consumes CPU during that wait, per the current pricing description.
-2. Memory consumption/session lifecycle and other billed services.
-3. AWS billing data such as Cost Explorer or CUR, not traces alone.
+1. CPU is not billed during I/O wait when no background process consumes CPU, so the CPU charge covers only active time. Memory is still billed through the waits until the session ends or is reclaimed.
+2. Up to the idle timeout, which defaults to 900 seconds (15 minutes), unless Runtime v2 reclaims idle memory sooner (120 seconds). Call `stop_runtime_session` when the work is finished and set an idle timeout from measured behavior.
+3. A resumable partial state or a clear escalation result, with the progress saved to Memory or a workflow store first. Session state does not survive the session ending.
+4. Environment variables are limited to 4 KB in total, so the deployment fails or the value is rejected. Package the prompt as a versioned file or reference it from a managed store.
 
 </details>
 
 ## 10. Sources
 
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) and [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) — checked 2026-12-13.
-- [AgentCore Harness operations and cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — checked 2026-12-13.
-- [AgentCore CLI quickstart](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html) — checked 2026-12-13.
-- [AgentCore Runtime limits](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — checked 2026-12-13.
-- [Repository verification log](../../reference/verification-log.md) and [unresolved questions](../../reference/open-questions.md) — reviewed 2026-12-13.
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched 2026-12-13 (confirmed: per-second billing, 1-second and 128 MB minimums, 120-second v2 idle reclaim).
+- [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) — fetched 2026-12-13 (confirmed: 900 s and 28,800 s defaults, ranges).
+- [AgentCore Runtime limits](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — fetched 2026-12-13 (confirmed: 4 KB environment variables).
+- [AgentCore Harness operations and cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — fetched 2026-12-13 (confirmed: `maxIterations` 75, `timeoutSeconds` 3,600).
+- [AgentCore CLI quickstart](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html) — fetched 2026-12-13 (confirmed: npm install, Node.js 20.12, templates).
+- [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) — not re-fetched in this revision.
+- [Repository verification log](../../reference/verification-log.md) and [unresolved questions](../../reference/open-questions.md).
 
