@@ -14,6 +14,27 @@ Tune `numberOfResults` against answer quality and retrieval cost, then provide c
 
 See the [optimized prompt](../../evals/prompts/case_studies/policy_qa_optimized.md) and [ledger spec](../../examples/case_studies/policy_qa_optimized.yaml). Retrieval count and Guardrails scope must be validated for the chosen API/model and current pricing.
 
+### The two prompts
+
+These are the system prompts behind the ledger and the offline evaluation, copied from the files so you can compare them.
+
+**Naive** (`evals/prompts/case_studies/policy_qa_naive.md`):
+
+```text
+Answer the user's question confidently using the available policy documents and your knowledge. Retrieve as many documents as seem helpful so that you have enough context. Explain the answer clearly, but do not let uncertainty prevent a useful response. Include a citation if convenient. Return JSON with answer_status, quote and source.
+```
+
+**Optimized** (`evals/prompts/case_studies/policy_qa_optimized.md`):
+
+```text
+Use only authorized retrieved policy evidence. Return JSON: {"answer_status":"supported|unknown|conflict","quote":"verbatim or empty","source":"source id or unknown"}. Quote evidence before answering; abstain if unsupported and report conflicts without choosing arbitrarily.
+```
+
+What to notice:
+
+- "Answer ... confidently" and "do not let uncertainty prevent a useful response" push the model to guess. The optimized prompt gives it three allowed statuses, including `unknown` and `conflict`.
+- "Include a citation if convenient" makes the citation optional. The optimized prompt asks for a verbatim quote and a source id, or `unknown`.
+
 ### Prompt techniques used and why
 
 Token figures come from the ledger below. They are approximate counts for one representative turn.
@@ -62,7 +83,7 @@ python -m evals.run_evals evals/prompts/case_studies/policy_qa_naive.md evals/pr
 
 ## 7. Framework implementation
 
-Use a retrieval node to fetch authorized passages, a compact answer node to cite or abstain, and a final validation step. The [LangGraph guide](../08-frameworks/langgraph/guide.md) describes explicit state; the [Bedrock RAG and Guardrails guide](../07-aws/bedrock/04-models-rag-and-guardrails.md) covers AWS service integration. A live LLM-as-judge A/B comparison is intentionally not run under this offline approval.
+Use a retrieval node to fetch authorized passages, a compact answer node to cite or abstain, and a final validation step. The [LangGraph guide](../08-frameworks/langgraph/guide.md) describes explicit state; the [Bedrock RAG and Guardrails guide](../07-aws/bedrock/04-models-rag-and-guardrails.md) covers AWS service integration. A live LLM-as-judge A/B comparison is not run here; it needs an approved live evaluation.
 
 ## 8. Lessons and safeguards
 
@@ -83,8 +104,8 @@ Quote both conflicting passages with their source identifiers, state that the cu
 
 ## 10. Sources
 
-- [Knowledge Bases query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html)
-- [Guardrails for Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)
-- [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/)
+- [Knowledge Bases query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) - fetched 2026-12-13 (confirmed: up to five results by default, and `numberOfResults` sets the maximum).
+- [Guardrails for Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html) - not re-fetched in this revision.
+- [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) - not re-fetched in this revision.
 - [Repository LLM-as-judge guidance](../09-evaluation-and-safety/01-llm-as-judge.md)
 

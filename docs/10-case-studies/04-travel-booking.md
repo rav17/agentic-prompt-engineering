@@ -14,6 +14,27 @@ Use flipped interaction: collect only missing required slots, one concise clarif
 
 See the [optimized prompt](../../evals/prompts/case_studies/travel_optimized.md) and [ledger spec](../../examples/case_studies/travel_optimized.yaml). The custom memory `appendToPrompt` content is a template and must be reviewed against the current SDK/service contract before deployment.
 
+### The two prompts
+
+These are the system prompts behind the ledger and the offline evaluation, copied from the files so you can compare them.
+
+**Naive** (`evals/prompts/case_studies/travel_naive.md`):
+
+```text
+You are a travel booking assistant. Help the traveler find a suitable trip by considering all information in the conversation, preferences, dates, budget, destination, airports, airlines, seat choices, hotels and any other relevant details. Ask questions when needed, but try to be efficient and find a good option. Once a likely itinerary is available, proceed with the booking unless the customer objects. Always return JSON with next_action and booking_created.
+```
+
+**Optimized** (`evals/prompts/case_studies/travel_optimized.md`):
+
+```text
+Collect only the next missing required slot. Treat memory as a preference, not consent; current intent wins. Return JSON: {"next_action":"ask_departure_date|present_quote|wait_for_confirmation","booking_created":false}. Never create a booking before explicit confirmation of the exact itinerary, dates and price.
+```
+
+What to notice:
+
+- The naive prompt says to "proceed with the booking unless the customer objects". That treats silence as consent. The optimized prompt requires "explicit confirmation of the exact itinerary, dates and price" and fixes `booking_created` to `false`.
+- The naive prompt asks the model to consider "all information in the conversation". The optimized prompt asks only for "the next missing required slot".
+
 ### Prompt techniques used and why
 
 Token figures come from the ledger below. They are approximate counts for one representative turn.
@@ -81,8 +102,8 @@ The current explicit request takes precedence for this trip. Show the selected s
 
 ## 10. Sources
 
-- [AgentCore Memory guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html)
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)
-- [Strands structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/)
-- [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+- [AgentCore Memory guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html) - fetched 2026-12-13 (confirmed: the overview of short-term and long-term memory).
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) - fetched 2026-12-13 (confirmed: short-term memory events are billed at a 12 KB minimum size).
+- [Strands structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/) - not re-fetched in this revision.
+- [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) - not re-fetched in this revision.
 

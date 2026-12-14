@@ -10,9 +10,30 @@ The baseline pastes the full document and full conversation before the question,
 
 ## 3. Optimized design
 
-Place the document or retrieved evidence before the final question. Extract only relevant, verbatim quotations with page/section identifiers, then pass a bounded evidence object to an isolated synthesis subgraph. Summarize older discussion into a provenance-bearing note; keep the source documents retrievable by identifier. Make missing evidence explicit, and gate all coverage decisions to a human reviewer.
+Place the document or retrieved evidence before the final question. Anthropic's prompting guide advises this order for long inputs (about 20,000 tokens or more) and reports better quality in its own tests, which is a vendor claim. The fixture here is a short excerpt, so the ledger below shows no effect from ordering. Extract only relevant, verbatim quotations with page/section identifiers, then pass a bounded evidence object to an isolated synthesis subgraph. Summarize older discussion into a provenance-bearing note; keep the source documents retrievable by identifier. Make missing evidence explicit, and gate all coverage decisions to a human reviewer.
 
 See the [optimized prompt](../../evals/prompts/case_studies/claims_optimized.md) and [ledger spec](../../examples/case_studies/claims_optimized.yaml).
+
+### The two prompts
+
+These are the system prompts behind the ledger and the offline evaluation, copied from the files so you can compare them.
+
+**Naive** (`evals/prompts/case_studies/claims_naive.md`):
+
+```text
+You help an insurance claims examiner review documents. Read the entire claim packet and conversation, identify all facts that could be relevant, and explain what they mean. Include the most important quotes if possible. If something is missing, use your best judgment to infer what likely happened. Return a JSON object with status, quote, source, and decision_made fields. Do not make a final coverage decision, but provide a useful recommendation.
+```
+
+**Optimized** (`evals/prompts/case_studies/claims_optimized.md`):
+
+```text
+Extract only supported evidence. Return JSON: {"status":"evidence_found|missing","quote":"verbatim or empty","source":"page/id or unknown","decision_made":false}. Do not infer facts or decide coverage. Keep the quote bounded and retain its source identifier.
+```
+
+What to notice:
+
+- The naive prompt says to "use your best judgment to infer what likely happened". That invites invented evidence. The optimized prompt says "Do not infer facts".
+- Both prompts say not to decide coverage, but the naive one also asks for "a useful recommendation", which pulls the other way. The optimized prompt fixes `decision_made` to `false`.
 
 ### Prompt techniques used and why
 
@@ -82,7 +103,7 @@ Return the dated quote with its page/source identifier, mark damage evidence as 
 
 ## 10. Sources
 
-- [Knowledge Bases query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html)
-- [LangGraph subgraphs](https://docs.langchain.com/oss/python/langgraph/use-subgraphs)
-- [NIST AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf)
+- [Knowledge Bases query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) - fetched 2026-12-13 (confirmed: up to five results by default, and `numberOfResults` sets the maximum).
+- [LangGraph subgraphs](https://docs.langchain.com/oss/python/langgraph/use-subgraphs) - not re-fetched in this revision.
+- [NIST AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) - not re-fetched in this revision.
 

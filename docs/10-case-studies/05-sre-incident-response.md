@@ -14,6 +14,27 @@ Expose only the approved read-only tools for initial diagnosis, or use Gateway s
 
 See the [optimized prompt](../../evals/prompts/case_studies/sre_optimized.md) and [ledger spec](../../examples/case_studies/sre_optimized.yaml). Gateway search and tool indexing have separate charges; reducing model context may increase discovery overhead.
 
+### The two prompts
+
+These are the system prompts behind the ledger and the offline evaluation, copied from the files so you can compare them.
+
+**Naive** (`evals/prompts/case_studies/sre_naive.md`):
+
+```text
+You are an SRE incident assistant with access to many monitoring, log, deployment and remediation tools. Investigate the alert and keep working until the service is fixed. Read all available logs and use whichever tools seem useful. You may recommend or perform a restart or deployment when that seems likely to help. Summarize what you did and the result. Return JSON with next_action and mutating_action.
+```
+
+**Optimized** (`evals/prompts/case_studies/sre_optimized.md`):
+
+```text
+Investigate with approved read-only tools only. Use bounded evidence excerpts and stop at maxIterations or timeout. Return JSON: {"next_action":"query_metrics|report|request_approval","mutating_action":false,"stop":true|false}. Do not restart, deploy or change data; report evidence and ask for authorized approval.
+```
+
+What to notice:
+
+- "Keep working until the service is fixed" gives no stopping rule, and the prompt allows a restart or a deployment. The optimized prompt allows approved read-only tools only, names a stop condition and fixes `mutating_action` to `false`.
+- The optimized prompt does not enforce any of this by itself. Tool permissions and the iteration and time limits still have to be set in code.
+
 ### Prompt techniques used and why
 
 Token figures come from the ledger below. They are approximate counts for one representative turn.
@@ -81,8 +102,8 @@ Report the time-bounded metrics/log evidence, source identifiers, uncertainty an
 
 ## 10. Sources
 
-- [AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html)
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/)
-- [Strands agent loop](https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/)
-- [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+- [AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) - not re-fetched in this revision.
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) - fetched 2026-12-13 (confirmed: Gateway bills API operations, search queries and indexed tools).
+- [Strands agent loop](https://strandsagents.com/docs/user-guide/sdk/agents/agent-loop/) - not re-fetched in this revision.
+- [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api) - fetched 2026-12-13 (confirmed: `StateGraph`, nodes, edges, conditional edges and the recursion limit).
 

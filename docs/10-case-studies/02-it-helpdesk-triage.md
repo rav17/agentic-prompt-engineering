@@ -14,6 +14,32 @@ Use a concise category contract and a Pydantic/JSON schema for `category`, `prio
 
 See the [optimized prompt](../../evals/prompts/case_studies/helpdesk_optimized.md) and [ledger spec](../../examples/case_studies/helpdesk_optimized.yaml). The single-turn ledger does not model router overhead or estimate a routed workload.
 
+### The two prompts
+
+These are the system prompts behind the ledger and the offline evaluation, copied from the files so you can compare them.
+
+**Naive** (`evals/prompts/case_studies/helpdesk_naive.md`):
+
+```text
+You are the IT service desk ticket classification assistant. Read every ticket carefully and decide the best category and priority. The category may be access, security, hardware, software, network, or other. Decide whether the ticket is urgent, normal, or low priority. If the ticket is confusing, uncertain, or could affect security, a human should review it. Explain your reasoning fully so the person receiving the ticket understands the classification. Always return a JSON object with category, priority, and needs_human fields. Do not include a greeting.
+```
+
+**Optimized** (`evals/prompts/case_studies/helpdesk_optimized.md`):
+
+```text
+Classify the ticket as access|security|hardware|software|network|other. Return JSON only: {"category":"...","priority":"urgent|normal|low","needs_human":true|false}. Escalate security or ambiguous cases. Do not include explanation text.
+
+Examples:
+- "Can't sign in after reset" -> {"category":"access","priority":"urgent","needs_human":false}
+- "Suspicious link asks for credentials" -> {"category":"security","priority":"urgent","needs_human":true}
+- "Laptop fan is noisy" -> {"category":"hardware","priority":"normal","needs_human":false}
+```
+
+What to notice:
+
+- The naive prompt asks the model to "explain your reasoning fully". That is why its expected output is 180 tokens against 48 for a JSON-only reply.
+- The optimized prompt replaces explanation with three short examples that show where the category boundaries are (access, security and hardware).
+
 ### Prompt techniques used and why
 
 Token figures come from the ledger below. They are approximate counts for one representative turn.
@@ -80,8 +106,8 @@ Do not silently discard either issue. Use the organization's documented preceden
 
 ## 10. Sources
 
-- [Strands structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/)
-- [LangChain agents and response formats](https://docs.langchain.com/oss/python/langchain/agents)
-- [Bedrock model pricing](https://aws.amazon.com/bedrock/pricing/)
+- [Strands structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/) - not re-fetched in this revision.
+- [LangChain agents and response formats](https://docs.langchain.com/oss/python/langchain/agents) - fetched 2026-12-13 (confirmed: `create_agent` with the `model`, `tools` and `system_prompt` parameters; `response_format` is on the separate structured-output page, which was also fetched).
+- [Bedrock model pricing](https://aws.amazon.com/bedrock/pricing/) - not re-fetched in this revision.
 - [Repository evaluation guide](../09-evaluation-and-safety/02-regression-and-ab.md)
 
