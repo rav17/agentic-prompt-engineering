@@ -1,0 +1,1 @@
+Write a short numbered plan (at most 5 steps) for the mobilization request below. Each step names one tool and why it is needed. Do not run any step. Do not include booking: that always needs a human.

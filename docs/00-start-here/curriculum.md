@@ -6,11 +6,26 @@ This is the full module and lesson list. Every lesson uses the [lesson template]
 
 | Path | For | Modules | Time |
 |---|---|---|---|
-| **Zero to advanced agent builder** | Learners who want the complete path, from first prompt through production-minded agent design | 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 | Follow the stages below; practice time depends on project scope |
+| **Zero to advanced agent builder** | Learners who want the complete path, from first prompt through production-minded agent design | 00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 | Follow the stages below; practice time depends on project scope |
 | **Prompt fundamentals** | New to prompting | 00 → 01 → 02 → 03 | ~6 h |
 | **Agent builder** | Building agents with tools | 00 → 03 → 04 → 05 → 08 | ~10 h |
 | **Cost optimizer** | Has an agent and a bill | 00 → 05 → 06 → 07 → 10 | ~8 h |
-| **AWS track** | Deploying on Bedrock and AgentCore | 00 → 07 → 08 → 10 | ~8 h |
+| **AWS track** | Deploying on Bedrock and AgentCore | 00 → 07 → 08 → 10 → 11 | ~10 h |
+
+### Ten-level learning map
+
+| Level | Modules | Skill you gain |
+|---|---|---|
+| **1 Prompt fundamentals** | 01, 02 | Write clear, testable instructions with roles, constraints and output control |
+| **2 System prompt engineering** | 04 (system-prompts-sops) | Design agent instructions, define scope, avoid common mistakes |
+| **3 Tool-calling agents** | 03 (ReAct), 04 (tool-descriptions, tool-results), examples/m04_tool_agents | Build agents that call tools; understand model decides vs app executes |
+| **4 Context and memory** | 05, examples/m05_framework_memory | Budget context, summarise history, inject memory, retrieve from RAG |
+| **5 Agentic design patterns** | 03, examples/m03_patterns | Implement routing, reflection, plan-execute and parallelisation |
+| **6 Multi-agent applications** | 04 (multi-agent-prompts), examples/m04_multi_agent | Build supervisor/worker, graph, swarm; know when NOT to use multi-agent |
+| **7 Security and guardrails** | 09, examples/m06_security | Inject-proof your agent, add IAM least privilege, use Bedrock Guardrails |
+| **8 Prompt evaluation** | 09, examples/m09_evaluation | Write golden sets, run trajectory and LLM-judge evals, do A/B testing |
+| **9 Cost-efficient AI** | 06, examples/m10_cost_exercise | Measure tokens, optimise prompts and tools, model-route, add caching |
+| **10 Production on AWS** | 07, 08, 11, capstone | Deploy, observe and operate a production agent on Bedrock and Lambda |
 
 ### Zero-to-advanced milestones
 
@@ -37,10 +52,10 @@ Use the [how-to guide](./how-to-use.md) to set up the offline-first workflow. Fo
 
 ## 01 Foundations
 1. [Be clear and direct: explain the reason behind each rule](../01-foundations/clarity-and-rules.md)
-2. [Structure with delimiters and XML tags](../01-foundations/delimiters-xml.md) ? ▶
+2. [Structure with delimiters and XML tags](../01-foundations/delimiters-xml.md) ▶
 3. [Roles and system prompts](../01-foundations/roles-system-prompts.md)
-4. [Output control: format, length, and why prefill is legacy](../01-foundations/output-control.md) ? ▶
-5. [Reduce hallucinations: "I don't know" permission and quoting first](../01-foundations/uncertainty-and-grounding.md) ? ▶
+4. [Output control: format, length, and why prefill is legacy](../01-foundations/output-control.md) ▶
+5. [Reduce hallucinations: "I don't know" permission and quoting first](../01-foundations/uncertainty-and-grounding.md) ▶
 6. [Inference parameters: temperature, top-p, max tokens and stop sequences](../01-foundations/inference-parameters.md)
 7. [Model-specific guides: Claude and Nova differences](../01-foundations/model-specific-guides.md)
 
@@ -48,37 +63,38 @@ Use the [how-to guide](./how-to-use.md) to set up the offline-first workflow. Fo
 1. [Persona and audience persona → the agent's role](../02-core-patterns/persona-audience-persona.md)
 2. [Question refinement → a clarify-before-act step](../02-core-patterns/question-refinement.md)
 3. [Cognitive verifier → decomposition and planners](../02-core-patterns/cognitive-verifier.md)
-4. [Flipped interaction → slot-filling agents](../02-core-patterns/flipped-interaction.md) ? ▶
-5. [Template pattern → structured output schemas](../02-core-patterns/template-pattern.md) ? ▶
+4. [Flipped interaction → slot-filling agents](../02-core-patterns/flipped-interaction.md) ▶
+5. [Template pattern → structured output schemas](../02-core-patterns/template-pattern.md) ▶
 6. [Game play → engagement design (and its limits)](../02-core-patterns/game-play-engagement.md)
 7. [Introducing new information → grounding and context windows](../02-core-patterns/introducing-new-information.md)
 
 ## 03 Reasoning and acting
-1. [Few-shot prompting and tool-use examples](../03-reasoning-and-acting/few-shot-tool-use.md) ? ▶
-2. [Chain of thought, extended thinking and adaptive thinking: what they cost](../03-reasoning-and-acting/chain-of-thought.md)
-3. [ReAct, the tool-calling loop (built by hand, then with a framework)](../03-reasoning-and-acting/react-tool-loop.md) ? ▶
-4. [Prompt chaining](../03-reasoning-and-acting/prompt-chaining.md) ? ▶
-5. [Plan-and-execute](../03-reasoning-and-acting/plan-and-execute.md)
-6. [Reflection and self-critique](../03-reasoning-and-acting/reflection-self-critique.md)
-7. [Routing](../03-reasoning-and-acting/routing.md) ? ▶
-8. [Self-consistency (and why it's expensive)](../03-reasoning-and-acting/self-consistency.md) ? ▶
+1. [Zero-shot, one-shot and few-shot: how many examples to send](../03-reasoning-and-acting/zero-one-few-shot.md) ▶
+2. [Few-shot prompting and tool-use examples](../03-reasoning-and-acting/few-shot-tool-use.md) ▶
+3. [Chain of thought, extended thinking and adaptive thinking: what they cost](../03-reasoning-and-acting/chain-of-thought.md)
+4. [ReAct, the tool-calling loop (built by hand, then with a framework)](../03-reasoning-and-acting/react-tool-loop.md) ▶
+5. [Prompt chaining](../03-reasoning-and-acting/prompt-chaining.md) ▶
+6. [Plan-and-execute](../03-reasoning-and-acting/plan-and-execute.md)
+7. [Reflection and self-critique](../03-reasoning-and-acting/reflection-self-critique.md)
+8. [Routing](../03-reasoning-and-acting/routing.md) ▶
+9. [Self-consistency (and why it's expensive)](../03-reasoning-and-acting/self-consistency.md) ▶
 
 ## 04 Agentic prompt design
 1. [Agent system prompts and SOPs: scope, rules and stop conditions](../04-agentic-prompt-design/system-prompts-sops.md)
 2. [Writing tool descriptions (concise vs detailed `response_format`)](../04-agentic-prompt-design/tool-descriptions.md)
-3. [Designing tool results: pagination, truncation and errors that steer](../04-agentic-prompt-design/tool-results-pagination-errors.md) ? ▶
+3. [Designing tool results: pagination, truncation and errors that steer](../04-agentic-prompt-design/tool-results-pagination-errors.md) ▶
 4. [Structured output in agents](../04-agentic-prompt-design/structured-output-agents.md)
 5. [Multi-agent prompts, and when not to use multi-agent](../04-agentic-prompt-design/multi-agent-prompts.md)
-6. [Human in the loop: confirm before destructive actions](../04-agentic-prompt-design/human-confirmation.md) ? ▶
-7. [Error recovery, retries and stopping conditions](../04-agentic-prompt-design/error-recovery-stopping.md) ? ▶
+6. [Human in the loop: confirm before destructive actions](../04-agentic-prompt-design/human-confirmation.md) ▶
+7. [Error recovery, retries and stopping conditions](../04-agentic-prompt-design/error-recovery-stopping.md) ▶
 8. [Evaluator-gated agent actions](../04-agentic-prompt-design/llm-as-judge-evaluations.md) — see the full [LLM-as-judge evaluation lesson](../09-evaluation-and-safety/01-llm-as-judge.md).
 
 ## 05 Context engineering
-1. [Context is a budget: measure it by section](../05-context-engineering/context-budget.md) ? ▶
-2. [Write, select, compress, isolate](../05-context-engineering/write-select-compress-isolate.md) ? ▶
-3. [Just-in-time retrieval: reference by ID, not by paste](../05-context-engineering/just-in-time-retrieval.md) ? ▶
-4. [Compaction and summarization](../05-context-engineering/compaction-summarization.md) ? ▶
-5. [Structured notes and memory outside the window](../05-context-engineering/structured-notes-memory.md) ? ▶
+1. [Context is a budget: measure it by section](../05-context-engineering/context-budget.md) ▶
+2. [Write, select, compress, isolate](../05-context-engineering/write-select-compress-isolate.md) ▶
+3. [Just-in-time retrieval: reference by ID, not by paste](../05-context-engineering/just-in-time-retrieval.md) ▶
+4. [Compaction and summarization](../05-context-engineering/compaction-summarization.md) ▶
+5. [Structured notes and memory outside the window](../05-context-engineering/structured-notes-memory.md) ▶
 6. [Failure modes: poisoning, distraction, confusion and clash](../05-context-engineering/context-failure-modes.md)
 
 ## 06 Small prompts, small bills (the playbook)
@@ -112,6 +128,9 @@ See the [AWS service guide index](../07-aws/README.md).
 **Gateway and Harness**
 1. [Gateway tools, context and cost](../07-aws/agentcore-gateway-harness/01-gateway-and-harness.md)
 
+**AgentCore Evaluations**
+1. [On-demand, batch and online evaluation; CI quality gates](../07-aws/agentcore-evaluations/01-evaluations.md) ▶
+
 ## 08 Frameworks
 - [Strands Agents guide](../08-frameworks/strands/guide.md) ▶ — concepts, prompts, tools, structured output, memory, context, caching, multi-agent, Runtime, usage and troubleshooting.
 - [LangGraph and LangChain guide](../08-frameworks/langgraph/guide.md) ▶ — StateGraph, ReAct, `create_agent`, middleware, persistence, AgentCore integrations, Runtime and usage.
@@ -133,3 +152,16 @@ These offline-first cases use synthetic data, approximate token ledgers and scri
 4. [Travel booking assistant](../10-case-studies/04-travel-booking.md)
 5. [SRE incident response with a large tool catalog](../10-case-studies/05-sre-incident-response.md)
 6. [Policy Q&A over a Bedrock Knowledge Base](../10-case-studies/06-policy-qa.md)
+
+## 11 Production on AWS
+See the [production guide index](../11-production/README.md).
+1. [Essential vs optional services and reference architectures](../11-production/01-architecture.md)
+2. [Lambda deployment for a Strands or LangGraph agent](../11-production/02-lambda-deployment.md)
+3. [AgentCore Runtime deployment](../11-production/03-agentcore-runtime.md)
+4. [Observability: tracing, dashboards and cost alarms](../11-production/04-observability.md)
+5. [CDK reference stack (synth only)](../11-production/05-cdk-reference.md)
+
+## Capstone: Agentic AI Travel and Workforce Coordination Platform
+See the [capstone README](../../capstone/README.md).
+Integrates: classification, planning, multi-agent coordination, security, human approval,
+trajectory evaluation, LLM-as-judge and cost tracking — implemented in both Strands and LangGraph.

@@ -1,0 +1,1 @@
+Write a status update for the requester from the facts you are given. Use only those facts. Keep the summary under 280 characters and the next action under 160. Set needs_human to true if approval or escalation is pending.

@@ -28,6 +28,7 @@ These files are generated. To change a template, edit the lesson and run `python
 | 03-reasoning-and-acting | [Reflection and self-critique](./03-reasoning-and-acting/reflection-self-critique.md) | 3 | 7 |
 | 03-reasoning-and-acting | [Routing](./03-reasoning-and-acting/routing.md) | 2 | 20 |
 | 03-reasoning-and-acting | [Self-consistency: vote across several samples](./03-reasoning-and-acting/self-consistency.md) | 2 | 8 |
+| 03-reasoning-and-acting | [Zero-shot, one-shot and few-shot: how many examples to send](./03-reasoning-and-acting/zero-one-few-shot.md) | 2 | 8 |
 | 04-agentic-prompt-design | [Error recovery and stopping rules](./04-agentic-prompt-design/error-recovery-stopping.md) | 3 | 13 |
 | 04-agentic-prompt-design | [Human confirmation for consequential actions](./04-agentic-prompt-design/human-confirmation.md) | 3 | 12 |
 | 04-agentic-prompt-design | [LLM-as-judge as a gate for agent actions](./04-agentic-prompt-design/llm-as-judge-evaluations.md) | 2 | 9 |

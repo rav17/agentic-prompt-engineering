@@ -19,9 +19,9 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Ruff lint
-        run: python -m ruff check tools evals tests examples
+        run: python -m ruff check tools evals tests examples capstone workforce
       - name: Ruff format
-        run: python -m ruff format --check tools evals tests examples
+        run: python -m ruff format --check tools evals tests examples capstone workforce
       - name: Tests (offline)
         run: python -m pytest -p no:cacheprovider -q
       - name: Markdown links (local only)

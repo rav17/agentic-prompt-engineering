@@ -92,7 +92,8 @@ class FakeBedrockRuntime:
         reply = self._next_reply(request)
         usage = self._usage(request, reply)
         response = self._response(reply, usage)
-        self.calls.append(CallRecord(copy.deepcopy(request), usage, response))
+        # Store copies: frameworks such as LangChain mutate the response dict they receive.
+        self.calls.append(CallRecord(copy.deepcopy(request), usage, copy.deepcopy(response)))
         return response
 
     def converse_stream(self, **request: Any) -> dict[str, Any]:

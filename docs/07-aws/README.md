@@ -15,6 +15,7 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 - [Memory: event economics and safety](./agentcore-memory/02-event-economics-and-safety.md)
 - [Runtime: cost and lifecycle](./agentcore-runtime/01-runtime-cost-and-lifecycle.md)
 - [Gateway and Harness: tools, context and measurement](./agentcore-gateway-harness/01-gateway-and-harness.md)
+- [Evaluations: scoring sessions in development, CI and production](./agentcore-evaluations/01-evaluations.md)
 
 Consult the [reference verification log](../reference/verification-log.md) and [open questions](../reference/open-questions.md) for facts intentionally left uncertain, including Guardrails per-unit prices and live performance results.
 

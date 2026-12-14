@@ -158,3 +158,16 @@ Notes on the Price List data:
 - Amazon Nova prices are listed per 1,000 tokens in the `AmazonBedrock` offer. `fetch_prices.py` converts them to per 1M tokens to match the Claude entries.
 - Nova entries have no cache-write charge in the Price List. Nova 2 Lite has both a standard and a global (cross-Region) tier.
 - Batch, Flex and Priority usage types exist but are excluded from `pricing.yaml`. Lessons about those tiers link to the pricing page.
+
+## AgentCore Evaluations (2026-12-14)
+
+| Fact | Method | Result |
+|---|---|---|
+| Three modes: on-demand (`Evaluate`), batch, online | doc | Confirmed |
+| Evaluator kinds: built-in, third-party (DeepEval, AutoEval), custom model-as-judge, custom code-based | doc | Confirmed |
+| Built-in IDs use `Builtin.EvaluatorName`; built-in configurations cannot be modified | doc | Confirmed |
+| Trajectory evaluators (exact, in-order, any-order) are programmatic with zero token usage | doc | Confirmed |
+| Ground truth mapping: expectedTrajectory, expectedResponse to Correctness, assertions to GoalSuccessRate | doc | Confirmed |
+| `Evaluate` input: `evaluatorId`, `evaluationInput.sessionSpans` (1 to 20,000), optional `evaluationReferenceInputs` | introspect (botocore 1.44.23) | Confirmed; tests validate with `Stubber` |
+| Online sampling 0.01 to 100 percent; session timeout setting | doc (AWS blog, supplementary) | Confirmed, not re-checked in the developer guide |
+| Evaluations pricing | not checked | Not quoted; lesson links to the pricing page |
