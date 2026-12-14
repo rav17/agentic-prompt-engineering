@@ -66,7 +66,18 @@ On limit: return resumable partial state or request human help.
 
 ## 4. Bad → good
 
-The example shows the main distinction: optimize the actual billing dimensions, not wall-clock duration alone. Configure lifecycle values only after measuring idle behavior and preserving any durable session state.
+**Bad:** estimate Runtime cost from how long the session lasted, because the agent "ran for 10 minutes".
+
+**Good:** price what was consumed. AWS's pricing page works through this example, and the quantities below come from it (fetched 2026-12-13). A support agent session lasts 10 minutes (600 seconds), with 90% I/O wait and no background work. Active processing uses 1 vCPU for 60 seconds. Memory is 1 GB for 300 seconds, 2 GB for 150 seconds and 2.5 GB for 150 seconds.
+
+| Billed on | Quantity | Compared with the 600 seconds of wall-clock time |
+|---|---:|---|
+| CPU | 60 vCPU-seconds | 10% of it. Waiting for the model and tools added no CPU. |
+| Memory | 975 GB-seconds (300 x 1 + 150 x 2 + 150 x 2.5) | Counted across the whole session, at the peak memory of each second. |
+
+Multiply each quantity by the current rate to get money. AWS gives the formulas as consumed vCPU-seconds divided by 3,600 and multiplied by the vCPU-hour rate, and the sum of peak GB in each second divided by 3,600 and multiplied by the GB-hour rate. To reproduce the AWS example with the library's price snapshot, run `python -m tools.cost_model runtime --cpu-seconds 60 --vcpu 1 --memory "300x1,150x2,150x2.5" --sessions 1`. This page does not quote the dollar result, because rates change.
+
+**What changed:** CPU followed activity and memory followed the session. A change that shortens a wait changes neither much. Shrinking the time memory is held, for example with a shorter idle timeout or by stopping a finished session, does change the memory line. Configure lifecycle values only after measuring idle behavior and saving any durable session state.
 
 ## 5. Token and cost impact
 
@@ -131,24 +142,24 @@ Collect per-stage traces and model usage, tool-call counts, active CPU seconds, 
 
 **Quiz**
 
-1. Does Runtime wall-clock duration equal billed CPU seconds?
-2. What is the difference between session idle timeout and idle memory reclamation?
-3. What report should verify actual billed usage?
+1. An agent session lasts 600 seconds, and 540 of them are spent waiting for model and tool responses. A colleague prices the CPU for 600 seconds. What is wrong, and what is still billed during the wait?
+2. You cut `idleRuntimeSessionTimeout` from 900 to 60 seconds. Memory time falls, but users now lose their place in conversations. Why, and what should you do?
+3. A support agent keeps retrying a failing tool, and only the Harness defaults are set. How long can it run before a limit stops it, and what would you change?
 
-<details><summary>Answers</summary>
+<details>
+<summary>Answers</summary>
 
-1. No; CPU is metered by actual consumption, while memory time and other items are separately considered.
-2. Idle memory reclamation is a Runtime v2 pricing/lifecycle behavior; session idle timeout is a configurable session lifecycle limit.
-3. AWS billing data such as Cost Explorer or the Cost and Usage Report; traces are explanatory telemetry.
+1. CPU is billed on what is consumed, not on elapsed time, and CPU is not charged during model or tool I/O wait when nothing else is using it. Memory is still billable while the session runs. Price the vCPU-seconds actually used, and the memory by second. Don't use wall-clock time as CPU time.
+2. A shorter idle timeout releases resources sooner but causes more cold starts, and Runtime session state is ephemeral. Anything the agent needs after a restart must be saved first, in AgentCore Memory or another store. Choose the timeout from measured gaps between a user's messages, not by guessing.
+3. The Harness defaults are 75 iterations (`maxIterations`) and 3,600 seconds (`timeoutSeconds`), and `maxTokens` has no default. So it can make up to 75 reasoning and action cycles, or run for an hour, before a limit stops it, and each cycle spends model tokens. Set lower caps from the observed distribution of valid runs, make retries bounded and idempotent, and return a clear partial result when a limit is hit.
 
 </details>
-
 ## 10. Sources
 
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) and [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) — checked 2026-12-13.
-- [AgentCore Harness observability and cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — checked 2026-12-13.
-- [AgentCore Runtime service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — checked 2026-12-13.
-- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — checked 2026-12-13.
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched 2026-12-13 (confirmed: per-second billing with a 1-second minimum, the 128 MB memory minimum, idle memory reclaimed after 120 seconds on Runtime v2, agentic workloads typically spending 30 to 70 percent of time in I/O wait, and the 10-minute worked example; other claims on the page not individually re-checked).
+- [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) and [StopRuntimeSession API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html) — lifecycle page fetched 2026-12-13 (confirmed: `idleRuntimeSessionTimeout` default 900 seconds, `maxLifetime` default 28,800 seconds, ranges of 60 to 28,800 seconds for microVMs and 60 to 1,209,600 seconds for Instances, and idle timeout no greater than maximum lifetime); the StopRuntimeSession API page was not re-fetched.
+- [AgentCore Harness observability and cost controls](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) — fetched 2026-12-13 (confirmed: `maxIterations` default 75, `timeoutSeconds` default 3,600, `maxTokens` with no default, the Runtime cost formulas, and the advice not to estimate CPU from wall-clock time).
+- [AgentCore Runtime service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) — fetched 2026-12-13 (confirmed: 4 KB total size of environment variables per agent).
+- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — carried over from the earlier draft; not re-fetched in this revision.
 - [Repository verification log](../reference/verification-log.md) and [open questions](../reference/open-questions.md) — reviewed 2026-12-13.
 

@@ -12,7 +12,7 @@ Three habits cover most cases:
 
 1. **Name each part.** Rules, reference material, the data to process and the question each get their own block.
 2. **Refer to blocks by name.** "Summarize the text in `<email>`" is clearer than "the text below".
-3. **Put long material first and the question last.** The Anthropic guide advises putting long documents near the top and the query at the end, and reports that this can improve quality in its own tests (a vendor claim, so test it on your task). It also fits how caching works: a stable document at the front can be reused across questions.
+3. **Put long material first and the question last.** For long inputs (the guide gives about 20,000 tokens or more), the Anthropic guide advises putting long documents near the top and the query at the end, and reports that this can improve quality by up to 30 percent in its own tests (a vendor claim, so test it on your task). It also fits how caching works: a stable document at the front can be reused across questions.
 
 The course describes the same idea from a different angle: new information goes into the prompt, and then the question about it. Delimiters make that boundary visible.
 

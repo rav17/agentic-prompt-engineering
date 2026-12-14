@@ -62,7 +62,7 @@ Do not use outside knowledge for facts about {{company_or_user}}.
 
 Notes on the placeholders:
 - **Hidden rules** are the part people forget. List exceptions, definitions and "how we do it here".
-- **Put the information before the question.** The question is then fresh when the model starts to answer. This ordering is carried over from earlier versions of this lesson and the Anthropic prompting guide; I did not re-verify it this session.
+- **Put the information before the question.** For long inputs, Anthropic's prompting guide advises putting the long documents near the top of the prompt and the query at the end. It gives about 20,000 tokens or more as the case this applies to, and reports up to 30 percent better quality in its own tests (a vendor claim, so check it on your task). For a short passage like the one in this example, order matters much less.
 - **Tag and label the source.** See [delimiters and XML tags](../01-foundations/delimiters-xml.md).
 - **Allow "I don't know".** Without it, the model fills gaps. See [uncertainty and grounding](../01-foundations/uncertainty-and-grounding.md).
 
@@ -247,7 +247,7 @@ Test: a small set of questions with known answers from the handbook, a few the h
 ## 10. Sources
 - Concept adapted from the course lessons "Introducing New Information to the Large Language Model" and "Prompt Size Limitations" in `learning materials/` (Coursera, Dr. Jules White). The templates, examples and wording here are original. The bird-count example is the course's idea; the policy example is original.
 - [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) - fetched 2026-12-13. Used for context as a finite resource, recall falling as context grows, minimal high-signal context, and just-in-time retrieval with lightweight references.
-- [Anthropic: Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) - carried over from the previous version of this lesson; the page could not be searched in this revision, so the "information before the question" ordering is not re-verified.
+- [Anthropic: Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) - fetched 2026-12-13 (confirmed: the long context prompting section: long documents at the top for inputs of about 20,000 tokens or more, the query at the end, and quote-first grounding; other claims on the page not individually re-checked).
 - [Amazon Bedrock prompt engineering guidelines](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-engineering-guidelines.html) - fetched 2026-12-13 (confirmed: that responses vary because generation is stochastic, that RAG and prompt optimization can reduce hallucinations, and the components of a prompt; other claims on the page not individually re-checked).
 - [Strands Agents: Amazon Bedrock provider](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/amazon-bedrock/) - fetched 2026-12-13 (confirmed: `BedrockModel`, `cache_config`, `guardrail_latest_message`, and the note that Bedrock reserves input plus `max_tokens` against the quota; other claims on the page not individually re-checked).
 - [LangChain agents](https://docs.langchain.com/oss/python/langchain/agents) - fetched 2026-12-13 (confirmed: `create_agent` with the `model`, `tools` and `system_prompt` parameters; other claims on the page not individually re-checked).
