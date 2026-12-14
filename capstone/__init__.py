@@ -1,11 +1,11 @@
 """Capstone: Agentic AI Travel and Workforce Coordination Platform.
 
-This package integrates every skill from the library into one end-to-end application:
-request understanding (classifier), planning (planner), multi-agent coordination
-(supervisor + specialists), security (tool gateway + IAM), human approval, evaluation
-(trajectory + LLM judge), and cost tracking.
+One request pipeline that classifies a message, extracts a validated request, plans and runs read-only
+tools through the security gateway, prices the cheapest compliant option, waits for a human approval
+bound to the exact booking, and reports a structured status update.
 
-Implemented twice: once with Strands (``strands_app.py``) and once with LangGraph
-(``langgraph_app.py``). Both use the same ``workforce/`` domain, so the prompt and
-tool engineering decisions are identical and directly comparable.
+The stages live in :mod:`capstone.pipeline`. :mod:`capstone.strands_app` composes them in plain Python;
+:mod:`capstone.langgraph_app` wires the same stages into a ``StateGraph`` that pauses with
+``interrupt()`` for approval. It is deliberately a single pipeline, not a multi-agent system: see
+``examples/m04_multi_agent/single_vs_multi.py`` for what extra agents would cost.
 """

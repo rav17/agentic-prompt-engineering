@@ -1,86 +1,157 @@
-# Observability: tracing, dashboards and cost alarms
+# Observability: traces, metrics and cost alarms
 
-## 1. Why it matters
+## 1. Why it matters for agents
 
-An agent in production can fail silently: the model returns an answer, but it called the wrong tool, used stale memory, or ran 40% more tokens than the week before. Observability tells you when these things happen, not just when the agent crashes.
+An agent can fail without an error: it answers, but it called the wrong tool, looped twice as long as last week, or doubled its input tokens after a prompt change. HTTP status codes do not show any of that. You need traces of each model and tool call, metrics for tokens and errors, and alarms that fire before the bill or the users notice.
 
-## 2. OpenTelemetry tracing with Strands
+## 2. The technique
 
-**Illustrative** (requires `PEL_LIVE=1` and an OTLP endpoint):
+**Three signals**
+
+| Signal | What it answers | Source |
+|---|---|---|
+| Traces | Which model and tool calls did this request make, in what order, how long did each take? | OpenTelemetry spans from Strands, or the agent framework you use |
+| Metrics | How many tokens, invocations, errors and throttles per model over time? | Bedrock runtime metrics in CloudWatch, plus your own |
+| Structured logs | What did the application decide (approval requested, escalation, gateway denial)? | Your code, as JSON lines in CloudWatch Logs |
+
+**Bedrock runtime metrics** are in the `AWS/Bedrock` namespace with a `ModelId` dimension. They include `Invocations`, `InvocationLatency`, `InputTokenCount`, `OutputTokenCount`, `InvocationClientErrors`, `InvocationServerErrors` and `InvocationThrottles`; streaming calls also report `TimeToFirstToken`. When you call a cross-Region inference profile, the `ModelId` dimension is the profile ID.
+
+**Strands tracing.** `StrandsTelemetry().setup_otlp_exporter()` sends spans with the OpenTelemetry OTLP HTTP exporter, configured by the standard `OTEL_EXPORTER_OTLP_*` environment variables (keyword arguments are passed to the exporter). `setup_console_exporter()` prints spans locally. Both need the OpenTelemetry extra: `pip install 'strands-agents[otel]'`, which this repository does not install by default.
+
+**Application logs.** Log the decisions the gateway and pipeline make: tool, outcome code (`ok`, `needs_approval`, `not_allowed`), model-call count and tokens per request. The `ToolGateway.audit` list in `workforce/policy.py` already has this shape.
+
+## 3. Template
+
+```text
+Agent: {{agent_name}}; model ID dimension: {{model_or_profile_id}}
+Traces exported to: {{collector_or_observability_backend}}
+Per-request log fields: request_id, phase, model_calls, input_tokens, output_tokens, tool outcomes
+Dashboards: InputTokenCount and OutputTokenCount per hour; InvocationThrottles; p99 InvocationLatency
+Alarms:
+  tokens per hour > {{expected_peak}} x 1.5  -> {{notification_target}}
+  InvocationThrottles > {{n}} in 5 minutes   -> {{notification_target}}
+  gateway "not_allowed" rate > {{percent}}   -> security review
+Review: weekly, against the cost estimate from Module 06
+```
+
+## 4. Bad → good
+
+**Bad:** log the full prompt and response for every call "to debug later".
+
+That copies user data and secrets into log storage, costs money, and is hard to search.
+
+**Good:** log structured, minimal facts per request, and keep full content only where you have a retention and access policy for it.
 
 ```python
+# illustrative
+import json
+import logging
+
+log = logging.getLogger("coordinator")
+
+def log_request(state: dict, usage: dict) -> None:
+    log.info(json.dumps({
+        "event": "request_done",
+        "request_id": state["request_id"],
+        "phase": state.get("phase"),
+        "model_calls": state["model_calls"],
+        "input_tokens": usage["inputTokens"],
+        "output_tokens": usage["outputTokens"],
+        "outcomes": state["outcomes"],
+    }))
+```
+
+## 5. Token and cost impact
+
+Token metrics are the earliest cost signal: a prompt change that adds context shows up in `InputTokenCount` within minutes, long before the monthly bill. Compare tokens per request against the estimate from [Module 06](../06-small-prompts-and-cost/customer-cost-estimate.md). Observability has its own cost too: log ingestion, storage and trace volume. Sample traces and set log retention rather than keeping everything forever.
+
+## 6. Agentic twist
+
+Agent-specific measures to track, beyond the standard metrics:
+
+| Measure | What a change tells you |
+|---|---|
+| Model calls per request | A rise often means the loop does not stop, or a tool keeps failing |
+| Gateway denials (`not_allowed`, `duplicate_call`) | Prompt drift, or an injection attempt |
+| `needs_approval` without a later approval | Users abandoning the flow, or a broken approval UI |
+| Cache read tokens / input tokens | Below expectations means the prompt prefix is not stable |
+
+AgentCore Evaluations can score sampled production sessions from the same traces; see [AgentCore Evaluations](../07-aws/agentcore-evaluations/01-evaluations.md).
+
+## 7. Framework snippets
+
+Strands, illustrative (requires `strands-agents[otel]` and a collector):
+
+```python
+import os
+
 from strands.telemetry import StrandsTelemetry
 
-tel = StrandsTelemetry()
-tel.setup_otlp_exporter(
-    endpoint="http://localhost:4317",   # replace with your collector endpoint
-    service_name="meridian-coordinator",
-)
-# tel.setup_console_exporter()  # local development: prints spans to stdout
+os.environ.setdefault("OTEL_SERVICE_NAME", "meridian-coordinator")
+os.environ.setdefault("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318")  # OTLP over HTTP
+StrandsTelemetry().setup_otlp_exporter()
 ```
 
-After setup, every `Agent()` call emits spans with `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` and tool call metadata. No code changes to the agent itself.
-
-For LangGraph, use the `langsmith` integration or the OpenTelemetry Python SDK with the LangChain callback.
-
-## 3. CloudWatch structured logging
+A CloudWatch alarm on input tokens, CDK in Python, illustrative:
 
 ```python
-# In your Lambda handler or AgentCore entrypoint — illustrative
-import json, logging, os
+from aws_cdk import Duration
+from aws_cdk import aws_cloudwatch as cloudwatch
 
-logger = logging.getLogger()
-logger.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
-
-def log_event(event_type: str, **fields):
-    logger.info(json.dumps({"event": event_type, **fields}))
-```
-
-Emit structured JSON so CloudWatch Logs Insights can query:
-
-```sql
-fields @timestamp, event, model_calls, input_tokens, total_cost_usd
-| filter event = "agent_complete"
-| stats avg(input_tokens) by bin(1h)
-```
-
-## 4. Cost alarm
-
-Create a CloudWatch alarm on the `AWS/Bedrock` metric `InvocationInputTokens` or the estimated charge metric. Set a threshold based on your expected daily volume times 1.5. Route the alarm to an SNS topic that emails or pages on-call.
-
-```python
-# CDK snippet — illustrative
-from aws_cdk import aws_cloudwatch as cw, aws_cloudwatch_actions as cwa, aws_sns as sns
-
-alarm = cw.Alarm(
-    self, "TokenCostAlarm",
-    metric=cw.Metric(
+cloudwatch.Alarm(
+    self,
+    "InputTokensHigh",
+    metric=cloudwatch.Metric(
         namespace="AWS/Bedrock",
-        metric_name="InvocationInputTokens",
-        dimensions_map={"ModelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"},
+        metric_name="InputTokenCount",
+        dimensions_map={"ModelId": model_id},  # the model or inference profile ID you call
         statistic="Sum",
         period=Duration.hours(1),
     ),
-    threshold=1_000_000,   # 1 M input tokens per hour → review threshold before deploy
+    threshold=expected_hourly_peak * 1.5,
     evaluation_periods=1,
-    alarm_description="Bedrock input tokens exceeded expected hourly budget",
 )
-alarm.add_alarm_action(cwa.SnsAction(sns.Topic(self, "AgentAlerts")))
 ```
 
-## 5. What to monitor
+LangGraph and LangChain can export traces through their own tracing integrations or the OpenTelemetry SDK; see the [LangGraph guide](../08-frameworks/langgraph/guide.md).
 
-| Metric | Why |
-|---|---|
-| `inputTokens` per invocation | Main cost driver; spike = bad prompt or loop |
-| `model_calls` per session | Spike = model not stopping; check stop conditions |
-| `tool_error_rate` | High error rate = schema mismatch or backend issue |
-| `needs_approval` rate | High rate = good (human oversight working) or bad (broken flow) |
-| `p99 latency` | Tail latency catches stuck tool calls |
-| `cache_read_tokens / input_tokens` | Cache hit rate; below 50% means cache keys are unstable |
+## 8. Pitfalls
 
-## 6. Sources
+* **Wrong metric names.** The token metrics are `InputTokenCount` and `OutputTokenCount`. A misspelled metric gives an alarm that never fires.
+* **Wrong `ModelId`.** With a cross-Region profile the dimension is the profile ID, not the base model ID.
+* **Logging secrets and personal data.** Redact before logging, as the gateway does for tool results.
+* **No thresholds.** A dashboard nobody watches is not monitoring. Alarm on what would change a decision.
 
-- [Strands telemetry](https://strandsagents.com/latest/user-guide/observability/metrics/)
-- [Amazon Bedrock CloudWatch metrics](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-cw.html)
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+## 9. Exercise and self-check quiz
+
+**Exercise:** Using the capstone's per-request state (`model_calls`, `outcomes`, `phase`) and the fake model's usage, write the JSON log line for the shortfall scenario. Then name one alarm you would set from these logs and its threshold.
+
+<details>
+<summary>Suggested solution</summary>
+
+Run `capstone.strands_app.demo("shortfall")` and log `request_id`, `phase="escalated"`, `model_calls=4`, the token counts and the outcomes list (three read tools and `escalate_exception`). A useful alarm is the escalation rate: if more than a set share of requests per hour are escalated, availability data or the extraction step may be broken. Set the threshold from a week of normal traffic.
+
+</details>
+
+**Quiz**
+
+1. Your alarm on `InvocationInputTokens` never fires. Why?
+2. You call `global.<model>`. Which `ModelId` value do you filter on?
+3. Name one agent-specific measure that standard HTTP metrics do not show.
+
+<details>
+<summary>Answers</summary>
+
+1. That metric does not exist. The Bedrock metric is `InputTokenCount`.
+2. The inference profile ID you call.
+3. Any of: model calls per request, gateway denials, unfinished approvals, cache read ratio.
+
+</details>
+
+## 10. Sources
+
+- [Monitor Amazon Bedrock runtime metrics](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html) - doc, 2026-12-14: `AWS/Bedrock` namespace, `ModelId` dimension, `InputTokenCount`, `OutputTokenCount` and the other runtime metrics.
+- [Diagnose latency with output tokens per second](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-otps.html) - doc, 2026-12-14: `InvocationLatency`, `OutputTokenCount`, `TimeToFirstToken`.
+- [TTFT and quota metrics (AWS ML blog)](https://aws.amazon.com/blogs/machine-learning/improve-operational-visibility-for-inference-workloads-on-amazon-bedrock-with-new-cloudwatch-metrics-for-ttft-and-estimated-quota-consumption/) - 2026-12-14, supplementary: with a cross-Region profile, `ModelId` is the profile ID.
+- [Strands Agents: traces](https://strandsagents.com/docs/user-guide/sdk/observability-evaluation/traces/index.md) - 2026-12-14: `StrandsTelemetry().setup_otlp_exporter()` and `setup_console_exporter()`.
+- `StrandsTelemetry.setup_otlp_exporter(**kwargs)` passes keyword arguments to `OTLPSpanExporter` (HTTP) - introspect, `strands-agents` 1.69.0, 2026-12-14.

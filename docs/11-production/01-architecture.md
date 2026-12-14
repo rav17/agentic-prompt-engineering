@@ -1,73 +1,122 @@
-# Production architecture: essential versus optional services
+# Production architecture: essential and optional services
 
 ## 1. Why it matters for agents
 
-A production agent needs three things beyond working offline: **somewhere to run** (compute), **somewhere to remember** (state) and **something to observe** (logs, traces, metrics). Every other service is optional until you have evidence you need it.
+An agent that works on a laptop needs three more things in production: somewhere to run, somewhere to keep state, and a way to see what it did. Every extra service beyond those adds cost, latency, permissions to manage and a new way to fail. The skill is to start with the smallest architecture that meets the requirements, and to add a service only when a measured need appears.
 
-## 2. Essential services
+## 2. The technique
 
-| Service | Role in the agent system | Alternative |
+**Essential for any production agent**
+
+| Need | Service | Why |
 |---|---|---|
-| **Amazon Bedrock** | Model inference via `Converse` | Third-party provider via LangChain |
-| **AWS Lambda** or **AgentCore Runtime** | Agent execution | ECS, EC2, Fargate |
-| **Amazon DynamoDB** | Conversation state, request tracking | RDS, ElastiCache |
-| **AWS IAM** | Least-privilege identity for the agent role | — (always needed) |
-| **Amazon CloudWatch** | Logs and metrics | Third-party APM |
+| Model inference | Amazon Bedrock (`Converse` / `ConverseStream`) | The model calls the examples in this library already make |
+| Compute | AWS Lambda, or Amazon Bedrock AgentCore Runtime | Runs the agent code |
+| Identity and permissions | AWS IAM | The agent's role limits what a compromised agent can do |
+| Logs, metrics, traces | Amazon CloudWatch | Cost, errors and behaviour are invisible without them |
 
-## 3. Optional services (add when measured need exists)
+**Add when a requirement calls for it**
 
-| Service | When to add it |
+| Service | Add it when |
 |---|---|
-| **API Gateway** | You need an HTTP endpoint facing the internet |
-| **Amazon S3** | Large documents, artifacts, audit exports |
-| **Bedrock Knowledge Bases** | Policy docs too large or dynamic for the system prompt |
-| **AgentCore Memory** | Multi-session memory across conversation threads |
-| **Step Functions** | Multi-step approval workflows or long-running processes |
-| **SQS / SNS** | Async handoffs, escalation notifications |
-| **AWS CDK** | Infrastructure-as-code from Python |
+| Amazon DynamoDB | You must keep state between requests yourself (pending approvals, request status) |
+| Amazon API Gateway | Clients outside AWS call the agent over HTTP |
+| Bedrock Knowledge Bases (with Amazon S3 for the documents) | Answers depend on documents too large or too changeable for the prompt |
+| AgentCore Memory | You need conversation and long-term memory managed for you |
+| AWS Step Functions | A workflow waits for days, has many approval steps, or must be audited step by step |
+| AWS CDK | You deploy more than once (always, in practice): infrastructure as code |
 
-Do not introduce a service until you have a measured need. Each additional service adds latency, cost, operational overhead and a new failure mode.
+**Choosing compute**
 
-## 4. Reference architecture A: Lambda + API Gateway
+| | Lambda | AgentCore Runtime |
+|---|---|---|
+| Session length | One invocation, up to 15 minutes | Isolated sessions on microVMs: 15-minute idle timeout and 8-hour maximum by default, both adjustable |
+| Session state | You store it (for example in DynamoDB) | Kept within the session; use AgentCore Memory for durable context |
+| Best for | Short request/response agents, existing Lambda pipelines | Multi-turn sessions, long tool loops, managed agent hosting |
 
-```
-User → API Gateway (REST) → Lambda (Strands agent)
-                                ↓
-                         Bedrock Converse
-                                ↓
-                         DynamoDB (conversation state)
-                                ↓
-                         CloudWatch Logs/Metrics
-```
+**Use the essential set alone when** each request is independent and short. **Add services when** a test, a requirement or a measurement shows you need them.
 
-IAM: Lambda's execution role gets `bedrock:InvokeModel` for specific model ARNs only. DynamoDB access is row-level by tenant id. No other permissions.
+## 3. Template
 
-Suitable for: single-agent request/response workflows, low-to-medium traffic.
+Write this before choosing services:
 
-## 5. Reference architecture B: AgentCore Runtime
-
-```
-User → AgentCore Gateway → AgentCore Runtime (Strands agent)
-                                ↓
-                         Bedrock Converse
-                                ↓
-                         AgentCore Memory (optional)
+```text
+Agent: {{agent_name}}
+Request shape: {{single_request_or_multi_turn}}; longest expected run: {{minutes}}
+State that must survive between requests: {{state_or_none}}
+Callers: {{internal_service_or_public_http}}
+Documents the agent must consult: {{none_or_document_set_and_size}}
+Human steps: {{approvals_and_how_long_they_may_wait}}
+Compute: {{lambda_or_agentcore_runtime}} because {{reason}}
+Optional services and the requirement each one meets: {{service: requirement}}
 ```
 
-AgentCore Runtime handles container management, session routing and runtime isolation. The agent code is simpler (no Lambda handler boilerplate). AgentCore Memory is built-in. The tradeoff: less control over scaling and cold-start tuning.
+## 4. Bad → good
 
-Suitable for: multi-turn stateful agents, teams that prefer managed runtime over raw Lambda.
+**Bad:** API Gateway, Step Functions, DynamoDB, S3, a Knowledge Base and three agents for a single-turn request classifier "to be production ready".
 
-## 6. Decision guide
+**Good:** one Lambda function with the classifier, IAM limited to one model, CloudWatch logs and metrics. When the business adds a booking step with manager approval, add DynamoDB for the pending approval and nothing else. Each service now maps to a requirement, and each one can be explained in a design review.
 
-1. Start with Lambda + DynamoDB. It is the most transparent option.
-2. Move to AgentCore Runtime when you need built-in memory, managed sessions or the Runtime's container model fits your team.
-3. Add API Gateway only when you need HTTP ingress. Direct invocation is simpler for internal workflows.
-4. Add Knowledge Bases only when documents are too large or change too often for the system prompt.
-5. Add Step Functions only when you need approval workflows with durable state across days or weeks.
+## 5. Token and cost impact
 
-## 7. Sources
+Keep two bills apart:
 
-- [AgentCore Runtime developer guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime.html)
-- [Lambda developer guide](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html)
-- [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html)
+* **Inference:** input, output and cache tokens per model call. The prompt and context techniques in Modules 05 and 06 reduce it.
+* **Infrastructure and orchestration:** Lambda duration, Runtime compute, DynamoDB requests, API Gateway requests, log storage, evaluation runs.
+
+An extra agent increases both: more model calls, and more compute time while they run. Use `tools.cost_model` for the AgentCore line items it supports, and the AWS pricing pages for the others. This page quotes no prices.
+
+## 6. Agentic twist
+
+Agents differ from ordinary services in three ways that shape the architecture:
+
+* **Runs are long and variable.** A tool loop can take seconds or minutes, which affects the compute choice.
+* **Some steps wait for people.** Approvals need state that outlives one request.
+* **Behaviour is not fixed.** You need traces of model calls and tool calls, not only HTTP logs.
+
+## 7. Framework snippets
+
+The capstone shows both human-approval designs:
+
+* Strands (`capstone/strands_app.py`): `run()` returns `phase="awaiting_approval"`. Your application stores the pending state, for example in DynamoDB, and calls `confirm()` later.
+* LangGraph (`capstone/langgraph_app.py`): the graph pauses with `interrupt()`. A durable checkpointer (for example from `langgraph-checkpoint-aws`) keeps the state between the pause and `resume()`.
+
+## 8. Pitfalls
+
+* **Services without a requirement.** Each one needs IAM, monitoring and cost tracking.
+* **Lambda for multi-hour work.** Lambda stops at 15 minutes; use Runtime or Step Functions.
+* **Session state as storage.** Runtime session state is ephemeral; persist what must survive.
+* **One IAM role for everything.** Give each function or runtime its own narrow role.
+
+## 9. Exercise and self-check quiz
+
+**Exercise:** The workforce coordinator must (a) answer status queries in under two seconds, (b) plan trips, and (c) wait up to three days for a manager's approval. Choose the compute and optional services, and give the requirement each one meets.
+
+<details>
+<summary>Suggested solution</summary>
+
+Lambda for the request handling: each request is short. DynamoDB for pending approvals, because the wait outlives any single invocation. API Gateway only if the requests come from outside AWS. Step Functions is worth it if the approval process has several steps, reminders or an audit requirement; for a single approve/reject decision, a DynamoDB record plus a notification is enough. No Knowledge Base, because the policy fits in the tools.
+
+</details>
+
+**Quiz**
+
+1. Your agent answers one question per request in about four seconds. Is AgentCore Runtime required?
+2. A teammate wants a Knowledge Base for five short policy rules. What do you suggest?
+3. Why is a separate IAM role for each function safer than one shared role?
+
+<details>
+<summary>Answers</summary>
+
+1. No. Lambda fits a short, single-request workload. Runtime helps with long or multi-turn sessions.
+2. Put the five rules in the prompt or in a tool that returns them. A Knowledge Base adds cost and latency for a problem that is small.
+3. A compromised or misbehaving function can only use its own permissions, so the blast radius stays small.
+
+</details>
+
+## 10. Sources
+
+- [AgentCore quotas: session lifecycle](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html) - doc, 2026-12-14: idle timeout 15 minutes and maximum session 8 hours on microVMs, both adjustable.
+- [How AgentCore Runtime works: sessions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) - doc, 2026-12-14: isolated microVM per session; session state is ephemeral, use AgentCore Memory for durability.
+- [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) - not re-fetched; the 15-minute maximum timeout is also stated in [this AWS Compute blog](https://aws.amazon.com/blogs/compute/deploying-ai-models-for-inference-with-aws-lambda-using-zip-packaging/) (2026-12-14).
+- Related: [AgentCore Runtime cost and lifecycle](../07-aws/agentcore-runtime/01-runtime-cost-and-lifecycle.md), [the capstone](../../capstone/README.md).

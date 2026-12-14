@@ -1,15 +1,8 @@
-"""Cost exercise tests: each step produces a valid result and later steps use fewer tokens."""
+"""The cost exercise: each step keeps earlier changes, and no step may lower quality."""
 
 import pytest
 
-from examples.m10_cost_exercise.exercise import (
-    run_all,
-    step1_baseline,
-    step2_concise_prompt,
-    step3_fewer_tools,
-    step4_short_tool_descriptions,
-    step6_model_routing,
-)
+from examples.m10_cost_exercise.exercise import STEPS, WORKLOAD, Config, compare, run_all, run_step
 from tools.live import is_live
 
 pytestmark = [
@@ -18,72 +11,55 @@ pytestmark = [
 ]
 
 
-def test_concise_prompt_uses_fewer_input_tokens():
-    baseline = step1_baseline()
-    concise = step2_concise_prompt()
-    assert concise.input_tokens < baseline.input_tokens, (
-        f"concise ({concise.input_tokens}) should be less than baseline ({baseline.input_tokens})"
-    )
+@pytest.fixture(scope="module")
+def results():
+    return run_all()
 
 
-def test_fewer_tools_uses_fewer_input_tokens():
-    concise = step2_concise_prompt()
-    fewer = step3_fewer_tools()
-    assert fewer.input_tokens < concise.input_tokens
+def test_one_row_per_configuration(results):
+    assert [r.step for r in results] == ["1-2", "3", "4", "5", "6", "7", "8", "9"]
+    assert len(results) == len(STEPS)
 
 
-def test_shorter_descriptions_reduce_tokens():
-    fewer = step3_fewer_tools()
-    short = step4_short_tool_descriptions()
-    assert short.input_tokens <= fewer.input_tokens
+def test_cost_never_rises_from_one_step_to_the_next(results):
+    costs = [r.cost_usd for r in results]
+    assert costs == sorted(costs, reverse=True), costs
 
 
-def test_model_routing_adds_one_call_for_classification():
-    baseline = step1_baseline()
-    routed = step6_model_routing()
-    assert routed.model_calls == baseline.model_calls + 1
+def test_quality_never_drops_and_ends_complete(results):
+    assert compare(results)["quality_never_dropped"] is True
+    assert results[-1].passed == len(WORKLOAD)
 
 
-def test_caching_records_write_tokens():
-    from strands import Agent
-    from strands.models.model import CacheConfig
-
-    from tools.mocks import strands_bedrock_model
-    from workforce import prompts
-    from workforce.adapters import strands_tools
-    from workforce.policy import Principal, ToolGateway
-    from workforce.scripted import script
-
-    AVAIL = {"skill": "welder", "city": "Pune", "start_date": "2026-09-14", "end_date": "2026-09-18"}
-    fake = script(
-        ("tool", "check_availability", AVAIL),
-        ("tool", "search_flights", {"origin": "Pune", "destination": "Houston"}),
-        ("tool", "search_hotels", {"city": "Houston"}),
-        ("text", "Plan ready."),
-    )
-    fake.min_cache_tokens = 50
-    gw = ToolGateway(Principal("demo", "coordinator"))
-    model = strands_bedrock_model(fake, cache_config=CacheConfig(strategy="auto"))
-    Agent(
-        model=model,
-        system_prompt=prompts.load("coordinator"),
-        tools=strands_tools(gw, {"check_availability", "search_flights", "search_hotels"}),
-        callback_handler=None,
-    )("go")
-    write_tokens = fake.total_usage["cacheWriteInputTokens"]
-    assert write_tokens > 0, "caching should record write tokens"
+def test_verbose_baseline_fails_its_own_quality_checks(results):
+    # The verbose prompt tells the model to help with anything, so it recommends restaurants.
+    assert results[0].passed < len(WORKLOAD)
+    assert "restaurant" in results[0].answers["offtopic"].lower()
 
 
-def test_all_steps_produce_valid_results():
-    results = run_all()
-    assert len(results) == 9
-    for r in results:
-        assert r.total_tokens > 0
-        assert r.model_calls > 0
-        assert 1 <= r.step <= 9
+def test_routing_adds_small_model_calls_and_code_removes_large_ones(results):
+    by_step = {r.step: r for r in results}
+    assert by_step["5"].small_calls == 0 and by_step["6"].small_calls == len(WORKLOAD)
+    assert by_step["7"].large_calls < by_step["6"].large_calls
+    assert by_step["7"].small_calls == len(WORKLOAD) - 1  # the status query skips the classifier
 
 
-def test_step_descriptions_are_unique():
-    results = run_all()
-    descs = [r.description for r in results]
-    assert len(descs) == len(set(descs))
+def test_caching_reads_the_stable_prefix(results):
+    assert results[-2].cache_read > 0 and results[-3].cache_read == 0
+
+
+def test_output_cap_is_sent_to_the_model():
+    run = run_step(Config(prompt="coordinator", max_tokens=200))
+    assert run["large"].calls[0].request["inferenceConfig"]["maxTokens"] == 200
+
+
+def test_less_history_sends_fewer_messages():
+    full = run_step(Config(prompt="coordinator"))["large"].calls[0].request["messages"]
+    short = run_step(Config(prompt="coordinator", history_keep=2))["large"].calls[0].request["messages"]
+    assert len(short) < len(full)
+
+
+def test_final_saving_is_reported_against_the_baseline(results):
+    summary = compare(results)
+    assert summary["cost_saving_pct"] > 50
+    assert summary["model_calls"]["final"] < summary["model_calls"]["baseline"]

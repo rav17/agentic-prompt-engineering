@@ -221,6 +221,8 @@ For a reproducible offline framework comparison, see [`examples/m07_bedrock_prom
 State is both control data and prompt material. Keep application authorization, user identity and approval state outside model-editable messages. A persisted thread can resume safely only if its ID and actor scope are correctly bound to the authenticated caller. Tool results, prior assistant messages and retrieved memory can all contain adversarial text; pass only relevant information and distinguish data from instructions. Add explicit human approval for irreversible actions and test interruption/resumption paths.
 
 ## 7. Framework snippets
+**Runnable examples for every concept in this guide** (tools, structured output, checkpointers and stores, patterns, multi-agent, `interrupt()` approval) are listed in the [capability map](../comparison.md#capability-map-with-runnable-examples), each next to its Strands counterpart. The [capstone](../../../capstone/README.md) combines them.
+
 
 **Tested offline:** [`examples/m07_bedrock_prompt_caching/langgraph_agent.py`](../../../examples/m07_bedrock_prompt_caching/langgraph_agent.py) exercises `create_agent`, `ChatBedrockConverse`, `BedrockPromptCachingMiddleware` and an `InMemorySaver` with `FakeBedrockRuntime`. `tests/test_framework_mocks.py::test_langchain_agent_with_bedrock_prompt_caching_middleware` verifies cache points and reported cache-read usage.
 

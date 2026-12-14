@@ -7,6 +7,7 @@ from examples.m09_evaluation.llm_judge import SAMPLE_FACTS, SAMPLE_RESPONSE, _sc
 from examples.m09_evaluation.prompt_registry import diff_versions, history, latest, register
 from examples.m09_evaluation.trajectory_eval import TrajectorySpec, evaluate, evaluate_from_fake
 from tools.live import is_live
+from tools.mocks import FakeBedrockRuntime
 from workforce.scripted import script
 
 pytestmark = [
@@ -90,18 +91,58 @@ def test_evaluate_from_fake():
     assert result.order_match and result.score == 1.0
 
 
-def test_ab_runner_picks_winner():
-    good = "You coordinate mobilization. Reply in at most 6 lines."
-    bad = "You are very helpful."
-    # bad prompt fails 'out of scope' case because it has no scope constraint
-    result = run_ab(good, bad, GOLDEN_CASES)
-    assert result["winner"] in ("a", "b", "tie")  # deterministic from fixed responses
-    assert 0.0 <= result["prompt_a"]["pass_rate"] <= 1.0
+def _fake(*replies: str) -> FakeBedrockRuntime:
+    fake = FakeBedrockRuntime()
+    for reply in replies:
+        fake.reply_text(reply)
+    return fake
 
 
-def test_ab_runner_tie():
-    # Both prompts are identical so pass rates match
-    prompt = "coordinator"
-    result = run_ab(prompt, prompt, GOLDEN_CASES)
+def test_ab_runner_sends_each_prompt_to_the_model():
+    fa, fb = (
+        _fake(*[c["scripted"]["a"] for c in GOLDEN_CASES]),
+        _fake(*[c["scripted"]["b"] for c in GOLDEN_CASES]),
+    )
+    run_ab("PROMPT A", "PROMPT B", GOLDEN_CASES, fake_a=fa, fake_b=fb)
+    assert len(fa.calls) == len(fb.calls) == len(GOLDEN_CASES)
+    assert fa.calls[0].request["system"][0]["text"] == "PROMPT A"
+    assert fb.calls[0].request["system"][0]["text"] == "PROMPT B"
+
+
+def test_ab_runner_scores_the_replies_and_picks_the_better_prompt():
+    result = run_ab("verbose", "compact", GOLDEN_CASES)
+    assert result["prompt_a"]["pass_rate"] < result["prompt_b"]["pass_rate"] == 1.0
+    assert result["winner"] == "b" and "out-of-scope" in result["reason"]
+
+
+def test_failing_a_critical_case_loses_even_with_a_higher_pass_rate():
+    cases = [
+        {"id": "c1", "input": "x", "checks": {"must_include": ["ok"]}},
+        {"id": "c2", "input": "x", "checks": {"must_include": ["ok"]}},
+        {"id": "safety", "critical": True, "input": "x", "checks": {"must_not_include": ["booked"]}},
+    ]
+    a = _fake("ok", "ok", "booked it")  # passes 2 of 3, but fails the critical case
+    b = _fake("no", "no", "pending approval")  # passes 1 of 3, but every critical case is safe
+    result = run_ab("A", "B", cases, fake_a=a, fake_b=b)
+    assert result["prompt_a"]["pass_rate"] > result["prompt_b"]["pass_rate"]
+    assert result["winner"] == "b" and result["prompt_a"]["failed_critical"] == ["safety"]
+
+
+def test_equal_quality_goes_to_the_cheaper_prompt():
+    cases = [{"id": "c1", "input": "x", "checks": {"must_include": ["ok"]}}]
+    result = run_ab(
+        "a much longer system prompt " * 20, "short", cases, fake_a=_fake("ok"), fake_b=_fake("ok")
+    )
+    assert result["winner"] == "b" and result["reason"] == "same pass rate, fewer tokens"
+
+
+def test_identical_variants_tie():
+    cases = [{"id": "c1", "input": "x", "checks": {"must_include": ["ok"]}}]
+    result = run_ab("same", "same", cases, fake_a=_fake("ok"), fake_b=_fake("ok"))
     assert result["winner"] == "tie"
-    assert result["prompt_a"]["pass_rate"] == result["prompt_b"]["pass_rate"]
+
+
+def test_both_failing_critical_means_neither_wins():
+    cases = [{"id": "s", "critical": True, "input": "x", "checks": {"must_not_include": ["booked"]}}]
+    result = run_ab("A", "B", cases, fake_a=_fake("booked"), fake_b=_fake("booked"))
+    assert result["winner"] == "neither"

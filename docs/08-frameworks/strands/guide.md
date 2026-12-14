@@ -225,6 +225,8 @@ To reproduce the cached-prefix comparison, see [`examples/m07_bedrock_prompt_cac
 The prompt is sent repeatedly as the loop requests tools, so concise tool schemas and stable policy matter more than one-shot prompt length. Tool outputs may contain instructions planted in documents or API responses; treat them as evidence, never authority. Retrieved memory is a convenience signal, not verified policy or user identity. Gate side effects at the tool/service boundary, require explicit approval for consequential writes, and cap iterations, tool calls, output tokens and time.
 
 ## 7. Framework snippets
+**Runnable examples for every concept in this guide** (tools, structured output, context and memory, patterns, multi-agent, human approval) are listed in the [capability map](../comparison.md#capability-map-with-runnable-examples), each next to its LangGraph counterpart. The [capstone](../../../capstone/README.md) combines them.
+
 
 **Tested offline:** `examples/m07_bedrock_prompt_caching/strands_agent.py` and `tests/test_framework_mocks.py::test_strands_cache_config_reads_system_prompt_from_cache` use real Strands request construction with `FakeBedrockRuntime`; the test verifies cache points and cache usage. `tests/test_framework_mocks.py::test_strands_agentcore_memory_injects_user_context_into_latest_user_message` verifies retrieved context placement and client-side relevance filtering. Run:
 

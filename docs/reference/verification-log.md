@@ -171,3 +171,21 @@ Notes on the Price List data:
 | `Evaluate` input: `evaluatorId`, `evaluationInput.sessionSpans` (1 to 20,000), optional `evaluationReferenceInputs` | introspect (botocore 1.44.23) | Confirmed; tests validate with `Stubber` |
 | Online sampling 0.01 to 100 percent; session timeout setting | doc (AWS blog, supplementary) | Confirmed, not re-checked in the developer guide |
 | Evaluations pricing | not checked | Not quoted; lesson links to the pricing page |
+
+## Production, security and context-manager facts (2026-12-14)
+
+| Fact | Method | Result |
+|---|---|---|
+| Bedrock runtime metrics: `AWS/Bedrock` namespace, `ModelId` dimension, `InputTokenCount`, `OutputTokenCount`, `Invocations`, `InvocationLatency`, `InvocationThrottles`, `TimeToFirstToken` | doc | Confirmed. Corrected the earlier draft, which used a non-existent `InvocationInputTokens` metric |
+| With a cross-Region inference profile, the `ModelId` dimension is the profile ID | doc (AWS blog, supplementary) | Confirmed |
+| Global cross-Region inference needs three IAM statements (profile, Regional model, global model) with conditions | doc | Confirmed; implemented in `examples/m06_security/iam_policy.py` |
+| AgentCore CLI workflow: `agentcore create --template agent-python-strands`, `dev`, `build`, `deploy`, `status`, `invoke` | doc | Confirmed. Corrected the earlier draft's `agentcore init` |
+| AgentCore Runtime sessions: microVM per session, 15-minute idle timeout and 8-hour maximum by default, both adjustable | doc | Confirmed |
+| `RequestContext` fields are `session_id`, `request_headers`, `request` (no actor ID) | introspect, `bedrock-agentcore` 1.30.0 | Confirmed. Corrected the earlier draft's `context.actor_id` |
+| `StrandsTelemetry.setup_otlp_exporter(**kwargs)` passes kwargs to the OTLP HTTP span exporter; needs `strands-agents[otel]` | introspect, `strands-agents` 1.69.0 | Confirmed; the exporter package is not installed in this repository |
+| Strands `context_manager`: `Offload.drop/truncate/summarize` with `.when(...)`; default archive registers a `retrieve_context` tool | introspect and offline run | Confirmed; measured about 360 approximate tokens of tool schema per call |
+| ApplyGuardrail: identifier pattern lower-case letters and digits or a guardrail ARN; version a number or `DRAFT`; botocore does not enforce the pattern client-side | introspect, botocore 1.44.23 | Confirmed. Corrected the earlier draft's "at least 10 characters" claim and `gr-` example IDs |
+| Lambda SnapStart supports Python 3.12 and later | doc | Confirmed. Corrected the earlier draft's "Java runtimes" |
+| Lambda zip packages: 250 MB unzipped; container images up to 10 GB, no layers | doc (AWS re:Post) | Confirmed |
+| CDK `aws_lambda.Function` `log_retention` is deprecated; use `log_group` | doc (CDK construct reference) | Confirmed |
+| The Module 11 CDK stack has not been synthesized (`aws-cdk-lib` is not installed) | none | Stated in the lesson |

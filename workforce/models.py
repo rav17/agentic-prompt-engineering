@@ -75,15 +75,21 @@ class Classification(BaseModel):
     reason: str = Field(max_length=200)
 
 
-class MobilizationRequest(BaseModel):
+class MobilizationRequest(_Strict):
     """A fully specified request. Built only after every required field is known."""
 
-    skill: str
+    skill: str = Field(min_length=2, max_length=40)
     headcount: int = Field(ge=1, le=20)
-    origin_city: str
-    destination_city: str
+    origin_city: str = Field(min_length=2, max_length=60)
+    destination_city: str = Field(min_length=2, max_length=60)
     start_date: date
     end_date: date
+
+    @model_validator(mode="after")
+    def _ordered(self) -> MobilizationRequest:
+        if self.end_date < self.start_date:
+            raise ValueError("end_date must not be before start_date")
+        return self
 
 
 class StatusUpdate(BaseModel):

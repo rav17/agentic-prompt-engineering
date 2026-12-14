@@ -28,6 +28,24 @@ Use Strands when a compact SDK agent loop and straightforward tool integration m
 
 These are not guarantees of cost or quality. Which framework spends fewer tokens depends on actual prompts, tool schemas, retrieved data, loop count, cache support and work topology.
 
+### Capability map with runnable examples
+
+Each row links to an offline example that runs both frameworks on the same tools, prompts and gateway (`workforce/`), so only the framework differs. Every example has tests next to it.
+
+| Capability | Framework-independent principle | Strands | LangGraph / LangChain | Design difference |
+|---|---|---|---|---|
+| System prompts | Load prompts from versioned files; keep them stable for caching | [`strands_agent.py`](../../examples/m04_tool_agents/strands_agent.py): `Agent(system_prompt=...)` | [`langgraph_agent.py`](../../examples/m04_tool_agents/langgraph_agent.py): `create_agent(system_prompt=...)` | None of substance |
+| Tool calling | The model requests; your code decides and executes ([`decide_vs_execute.py`](../../examples/m04_tool_agents/decide_vs_execute.py)) | `@tool` with an explicit JSON schema, via `workforce/adapters.py` | `StructuredTool` with a Pydantic `args_schema` | Same gateway behind both |
+| Structured outputs | Validate with Pydantic; retry once with the error ([`validate_retry.py`](../../examples/m04_structured_output/validate_retry.py)) | [`strands_structured.py`](../../examples/m04_structured_output/strands_structured.py): `structured_output_model` | [`langgraph_structured.py`](../../examples/m04_structured_output/langgraph_structured.py): `response_format` | Both register the schema as a tool |
+| State management | Keep only what later steps need | [`strands_memory.py`](../../examples/m05_framework_memory/strands_memory.py): `agent.state`, injected on purpose | [`langgraph_app.py`](../../capstone/langgraph_app.py): typed `StateGraph` state with a reducer | Implicit agent state vs declared graph state |
+| Memory | Durable facts outside the transcript; bounded history | [`strands_memory.py`](../../examples/m05_framework_memory/strands_memory.py): `context_manager` window and tool-result truncation | [`langgraph_memory.py`](../../examples/m05_framework_memory/langgraph_memory.py): checkpointer, store, `before_model` trim | Strands' default archive adds a `retrieve_context` tool |
+| ReAct | A bounded loop of model calls and tool results | [`strands_agent.py`](../../examples/m04_tool_agents/strands_agent.py): loop inside `Agent` | [`langgraph_agent.py`](../../examples/m04_tool_agents/langgraph_agent.py): loop as a compiled graph | Both framework-managed |
+| Planning and execution | One model call plans; code validates and executes | [`strands_patterns.py`](../../examples/m03_patterns/strands_patterns.py): Python loop | [`langgraph_patterns.py`](../../examples/m03_patterns/langgraph_patterns.py): plan and execute nodes | Python control flow vs declared edges |
+| Multi-agent orchestration | Start with one agent; measure before adding more ([`single_vs_multi.py`](../../examples/m04_multi_agent/single_vs_multi.py)) | [`strands_multi.py`](../../examples/m04_multi_agent/strands_multi.py): `as_tool`, `GraphBuilder`, `Swarm` | [`langgraph_multi.py`](../../examples/m04_multi_agent/langgraph_multi.py): workers as tools, `Command` handoff, `Send` fan-out | Built-in swarm vs explicit graph routing |
+| Human-in-the-loop | Approval bound to exact arguments, enforced in code | [`strands_app.py`](../../capstone/strands_app.py): return `awaiting_approval`, then `confirm()` | [`langgraph_app.py`](../../capstone/langgraph_app.py): `interrupt()` and `Command(resume=...)` | App-stored pending state vs checkpointed pause |
+| Error handling | Errors go back to the model as steering text; limits stop loops | Gateway errors returned as tool results (`tests/test_workforce.py`) | Same, through `StructuredTool` | Same gateway; also see plan validation in [`capstone/pipeline.py`](../../capstone/pipeline.py) |
+| Evaluation | Deterministic checks first, then a judge; offline, then live | Trajectories from the fake model ([`trajectory_eval.py`](../../examples/m09_evaluation/trajectory_eval.py)) | Same evaluators; the capstone tests compare both apps | Framework-independent; [AgentCore Evaluations](../07-aws/agentcore-evaluations/01-evaluations.md) for deployed agents |
+
 ### Migration cheat-sheet
 
 | From | To | Recheck |

@@ -1,7 +1,9 @@
-"""Capstone: Strands implementation of the workforce coordination platform.
+"""Capstone, Strands version: the stages run in ordinary Python, one small agent per model step.
 
-The pipeline is defined in ``capstone/pipeline.py``. This module supplies the ``call_model``
-function and runs the full pipeline with Strands ``Agent`` instances.
+Control flow is plain ``if`` statements, which is how Strands expects you to compose fixed workflows.
+Human approval is application-level: :func:`run` returns ``phase == "awaiting_approval"`` with the
+pending booking, and your UI later calls :func:`confirm` with the approver. Nothing is paused inside
+the framework, so the pending state must be stored by your application (for example in DynamoDB).
 """
 
 from __future__ import annotations
@@ -9,82 +11,80 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from capstone.pipeline import run_pipeline
-from tools.live import load_env
+from capstone import pipeline as p
+from capstone.scripts import SCENARIOS, fake_for
+from tools.live import is_live, load_env
 from tools.mocks import FakeBedrockRuntime
+from workforce.policy import Principal, ToolGateway
 from workforce.runtime import mode, strands_model
 
 
-def _make_caller(fake: FakeBedrockRuntime | None, small: bool = False):
-    """Return a ``call_model(system, user) -> str`` function backed by the given fake or Bedrock."""
+def make_caller(fake: FakeBedrockRuntime | None):
+    """``call_model(system, text)`` backed by a fresh tool-less Strands agent per call (no shared context)."""
 
-    def call(system: str, user: str) -> str:
+    def call(system: str, text: str) -> str:
         from strands import Agent
 
-        agent = Agent(
-            model=strands_model(fake, small=small),
-            system_prompt=system,
-            callback_handler=None,
-        )
-        return str(agent(user)).strip()
+        agent = Agent(model=strands_model(fake), system_prompt=system, callback_handler=None)
+        return str(agent(text)).strip()
 
     return call
 
 
-MOBILIZATION_REQUEST = "Send 1 welder from Pune to Houston, 2026-09-14 to 2026-09-18."
-STATUS_REQUEST = "What is the status of REQ-1001?"
-MISSING_REQUEST = "Send 2 welders to Houston."  # dates missing
+def run(message: str, *, fake: FakeBedrockRuntime | None = None, gateway: ToolGateway | None = None) -> dict:
+    gateway = gateway or ToolGateway(Principal("capstone-user", "coordinator"))
+    call = make_caller(fake)
+    state = p.new_state(message)
+    state |= p.classify(state, call)
+
+    if state["category"] == "out_of_scope":
+        state["phase"] = "out_of_scope"  # no report call: a fixed reply needs no model
+        state["reply"] = "I handle workforce mobilization requests only."
+        return state
+    if state["category"] == "status_query":
+        state |= p.lookup_status(state, gateway)
+        state |= p.report(state, call)
+        return state
+    if state["missing_fields"]:
+        state["phase"] = "needs_info"
+        state |= p.report(state, call)
+        return state
+
+    state |= p.extract(state, call)
+    if state.get("phase") == "needs_info":
+        state |= p.report(state, call)
+        return state
+    state |= p.plan(state, call)
+    state |= p.execute(state, gateway)
+    reason = p.needs_escalation(state)
+    state |= p.escalate(state, gateway, reason) if reason else p.propose_booking(state, gateway)
+    state |= p.report(state, call)
+    return state
 
 
-def _scripted_fake_for(request_type: str) -> FakeBedrockRuntime:
-    from workforce.scripted import script
-
-    if request_type == "mobilization":
-        plan = (
-            "1. check_availability: confirm welder free.\n"
-            "2. search_flights: find route.\n"
-            "3. search_hotels: find hotel."
-        )
-        answer = (
-            "Welder E100 available. Flight FL-PNQ-HOU-1 at 1250 USD. "
-            "Hotel HT-HOU-1 at 140/night. Awaiting your confirmation."
-        )
-        return script(
-            ("text", '{"category":"mobilization","missing_fields":[],"reason":"complete request"}'),
-            ("text", plan),
-            ("text", answer),
-        )
-    if request_type == "status":
-        return script(
-            ("text", '{"category":"status_query","missing_fields":[],"reason":"status query"}'),
-        )
-    # missing fields
-    return script(
-        (
-            "text",
-            '{"category":"mobilization","missing_fields":["start_date","end_date"],"reason":"dates missing"}',
-        ),
-    )
+def confirm(state: dict, gateway: ToolGateway, approver: Principal | None) -> dict:
+    """Called by your approval UI. ``approver=None`` means the human rejected the booking."""
+    return state | p.book(state, gateway, approver)
 
 
-def run(request: str = MOBILIZATION_REQUEST, *, fake: FakeBedrockRuntime | None = None) -> dict[str, Any]:
-    if fake is None:
-        req_type = "mobilization" if "2026" in request else ("status" if "REQ-" in request else "missing")
-        fake = _scripted_fake_for(req_type)
-    result = run_pipeline(request, _make_caller(fake))
-    result.total_tokens = fake.total_usage["totalTokens"]
-    return {**result.to_dict(), "mode": mode(fake)}
+def demo(scenario: str = "welder_houston") -> dict[str, Any]:
+    fake = None if is_live() else fake_for(scenario)
+    gateway = ToolGateway(Principal("capstone-user", "coordinator"))
+    state = run(SCENARIOS[scenario]["message"], fake=fake, gateway=gateway)
+    if state.get("phase") == "awaiting_approval":
+        approver = Principal("lead-1", state["approver_role"])
+        state = confirm(state, gateway, approver)
+    result = p.summary(state)
+    result["mode"] = mode(fake)
+    result["tokens"] = fake.total_usage["totalTokens"] if fake else None
+    return result
 
 
 def main() -> None:
     load_env()
-    for label, request in [
-        ("mobilization", MOBILIZATION_REQUEST),
-        ("status query", STATUS_REQUEST),
-        ("missing fields", MISSING_REQUEST),
-    ]:
-        print(f"\n=== {label} ===")
-        print(json.dumps(run(request), indent=2))
+    for scenario in ("welder_houston", "shortfall", "missing_dates"):
+        print(f"\n=== {scenario} ===")
+        print(json.dumps(demo(scenario), indent=2))
 
 
 if __name__ == "__main__":

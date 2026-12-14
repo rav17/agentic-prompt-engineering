@@ -61,9 +61,18 @@ def _exposed(gateway: ToolGateway, names: set[str] | None) -> list[str]:
     return [n for n in SCHEMAS if n in allowed and (names is None or n in names)]
 
 
-def strands_tools(gateway: ToolGateway, names: set[str] | None = None) -> list[Any]:
+def short_descriptions() -> dict[str, str]:
+    """The first sentence of each description: what the cost exercise sends after trimming."""
+    return {name: text.split(". ")[0].rstrip(".") + "." for name, text in DESCRIPTIONS.items()}
+
+
+def strands_tools(
+    gateway: ToolGateway, names: set[str] | None = None, descriptions: dict[str, str] | None = None
+) -> list[Any]:
     """Strands tools: ``@tool`` takes the description and schema; the body forwards to the gateway."""
     from strands import tool
+
+    descriptions = descriptions or DESCRIPTIONS
 
     def build(name: str):
         model = SCHEMAS[name]
@@ -87,7 +96,7 @@ def strands_tools(gateway: ToolGateway, names: set[str] | None = None) -> list[A
         return tool(
             run,
             name=name,
-            description=DESCRIPTIONS[name],
+            description=descriptions[name],
             inputSchema={"json": model.model_json_schema()},
         )
 

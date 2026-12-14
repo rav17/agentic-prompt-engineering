@@ -3,6 +3,7 @@ from botocore.stub import Stubber
 
 from examples.m05_framework_memory import context_tools, kb_retriever, langgraph_memory, strands_memory
 from tools.live import is_live
+from tools.mocks import FakeBedrockRuntime
 from tools.tokens import approx_tokens
 
 pytestmark = [
@@ -12,12 +13,42 @@ pytestmark = [
 
 
 def test_strands_window_bounds_what_is_resent():
-    unbounded = strands_memory.run(window_size=None)
-    bounded = strands_memory.run(window_size=4)
+    unbounded = strands_memory.run(keep_recent=None)
+    bounded = strands_memory.run(keep_recent=4)
     assert unbounded["messages_sent_per_call"] == [1, 3, 5, 7, 9, 11]
     assert max(bounded["messages_sent_per_call"]) <= 5
     assert sum(bounded["input_tokens_per_call"]) < sum(unbounded["input_tokens_per_call"])
     assert bounded["final_facts"] == {"destination": "Houston", "origin": "Pune"}  # state survives trimming
+
+
+def test_the_default_archive_adds_a_retrieve_context_tool_to_every_call():
+    from strands import Agent
+
+    from tools.mocks import strands_bedrock_model
+    from workforce.scripted import tool_names_offered
+
+    with_archive, without = FakeBedrockRuntime(default_text="ok"), FakeBedrockRuntime(default_text="ok")
+    for fake, cfg in (
+        (with_archive, strands_memory.window(4, archive=True)),
+        (without, strands_memory.window(4)),
+    ):
+        Agent(model=strands_bedrock_model(fake), context_manager=cfg, callback_handler=None)("hi")
+    assert tool_names_offered(with_archive) == ["retrieve_context"] and tool_names_offered(without) == []
+    assert with_archive.calls[0].usage["inputTokens"] > without.calls[0].usage["inputTokens"] + 100
+
+
+def test_strands_truncates_a_large_tool_result_before_the_model_reads_it():
+    result = strands_memory.truncate_large_tool_results()
+    assert result["chars_sent_to_model"] < result["tool_output_chars"] / 10
+
+
+def test_strands_memory_uses_no_deprecated_conversation_manager():
+    import warnings
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        strands_memory.run(keep_recent=4)
+    assert not [w for w in caught if "onversation" in str(w.message)]
 
 
 def test_langgraph_trim_bounds_the_request_and_threads_are_isolated():
