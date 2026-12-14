@@ -89,7 +89,22 @@ The original example illustrates the transformation. Do not optimize the prompt 
 
 ## 5. Token and cost impact
 
-There are no committed measured deltas for these context variants. Use `tools/token_budget.py` for each prompt section and `tools/cost_model.py` for all model/memory/service components; links: [token tool](../../tools/token_budget.py), [cost tool](../../tools/cost_model.py), [pricing snapshot](../../tools/pricing.yaml). Label offline counts **approx.** and do not call scripted eval pass rates a quality result.
+Two offline examples replay the same ten-call support session, so you can see what these techniques do to the size of each request. All counts are **approx.** (about 4 characters per token). Nothing calls AWS.
+
+| Design | Input tokens over 10 calls (approx.) | Change |
+|---|---:|---:|
+| Baseline: nothing removed | 21,967 | |
+| Compaction at call 4 (technique 10 and 15) | 8,051 | about 63% fewer |
+| Search index plus fetch on demand instead of a 58-order tool result (techniques 3, 11 and 14) | 6,959 | about 68% fewer |
+
+Per call, the baseline jumps from 496 to 2,457 tokens when a large tool result arrives at call 3, and then stays above 2,500 for the rest of the session because that result is resent every time. Compaction brings call 4 down from 2,515 to 527. The retrieval design never lets the large result in, so call 3 is 593.
+
+Read these numbers carefully:
+- The summarizer in the compaction example is a **scripted function**, not a model. The numbers show the effect of the plumbing (trigger, kept tail, pinned facts). They say nothing about whether a real model's summary keeps what later steps need, and a real summary also costs an extra model call that this table does not include.
+- The retrieval design replaces the tool definitions as well, and adds the cost of any `fetch` calls the agent decides to make. The table counts only the replayed calls.
+- Fewer tokens is a saving only if the agent still answers correctly. Run your own golden set before and after, and use `tools/token_budget.py` to split your own requests by section and `tools/cost_model.py` to price all model, memory and service components with the [pricing snapshot](../../tools/pricing.yaml).
+
+Run them yourself: `python -m examples.m05_compaction.compaction` and `python -m examples.m05_jit_retrieval.jit_retrieval`.
 
 ## 6. Agentic twist
 
@@ -97,7 +112,7 @@ Context selection changes what later tools can see. A tool-result handle must be
 
 ## 7. Framework snippets
 
-**Snippet status:** Both fragments are illustrative, not tested verbatim, require application-provided models/tools/policy, and make no AWS calls. There is no corresponding runnable context-trimming or summarization example; [offline framework mock tests](../../tests/test_framework_mocks.py) cover selected cache/Memory paths only.
+**Snippet status:** Both fragments are illustrative, not tested verbatim, require application-provided models/tools/policy, and make no AWS calls. The runnable offline examples for these techniques are [compaction with a preserve-list](../../examples/m05_compaction/README.md) and [just-in-time retrieval tools](../../examples/m05_jit_retrieval/README.md); the fragments below are not those examples. [Offline framework mock tests](../../tests/test_framework_mocks.py) cover selected cache and Memory paths only.
 
 **Strands — illustrative fragment, not tested as written**
 
