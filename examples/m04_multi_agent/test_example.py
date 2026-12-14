@@ -59,3 +59,66 @@ def test_calls_and_tokens_move_independently():
     # Tool schemas dominate input tokens, so trimming tools beats adding agents for token cost.
     assert result["single_needed_tools"]["tokens"] < result["single_all_tools"]["tokens"]
     assert result["single_needed_tools"]["model_calls"] < result["multi_agent"]["model_calls"]
+
+
+# --- two-level hierarchy ------------------------------------------------------------------------------
+HIERARCHY_APPS = ["strands_hierarchy", "langgraph_hierarchy"]
+
+
+def _texts(request):
+    return " ".join(
+        str(block.get("text", "")) + str(block.get("toolResult", ""))
+        for message in request["messages"]
+        for block in message["content"]
+    )
+
+
+@pytest.mark.parametrize("app", HIERARCHY_APPS)
+def test_hierarchy_runs_the_full_task_in_both_frameworks(app):
+    from examples.m04_multi_agent import hierarchical
+
+    result = getattr(hierarchical, app)()
+    assert result["model_calls"] == 13
+    assert result["tools_run_by_application"] == [
+        "check_availability",
+        "search_flights",
+        "search_hotels",
+        "search_policy",
+    ]
+    assert "1810 USD" in result["answer"]
+
+
+@pytest.mark.parametrize("app", HIERARCHY_APPS)
+def test_each_level_sees_only_the_level_below(app):
+    from examples.m04_multi_agent import hierarchical
+    from workforce.scripted import tool_names_offered
+
+    fake = hierarchical.hierarchy_script()
+    getattr(hierarchical, app)(fake)
+    offered = {i: set(tool_names_offered(fake, i)) for i in (0, 1, 2, 5, 10)}
+    assert offered[0] == {"mobilization_lead", "compliance_agent"}  # program manager: no business tools
+    assert offered[1] == {"availability_worker", "travel_worker"}  # lead: workers only
+    assert offered[2] == {"check_availability"}
+    assert offered[5] == {"search_flights", "search_hotels"}
+    assert offered[10] == {"search_policy"}
+
+
+@pytest.mark.parametrize("app", HIERARCHY_APPS)
+def test_context_is_isolated_in_both_directions(app):
+    from examples.m04_multi_agent import hierarchical
+    from examples.m04_multi_agent.scripts import TASK
+
+    fake = hierarchical.hierarchy_script()
+    getattr(hierarchical, app)(fake)
+    worker_request = _texts(fake.calls[2].request)
+    assert "welder, Pune" in worker_request and TASK not in worker_request  # down: only its task
+    top_final = _texts(fake.calls[12].request)
+    assert '"available"' not in top_final  # up: raw tool output never reaches the top
+    assert "E100, FL-PNQ-HOU-1" in top_final  # only the lead's one-line summary does
+
+
+def test_hierarchy_costs_more_calls_than_flat_or_single():
+    from examples.m04_multi_agent import hierarchical
+
+    calls = hierarchical.compare()
+    assert calls["single_agent"] < calls["flat_supervisor"] < calls["two_level_hierarchy"]

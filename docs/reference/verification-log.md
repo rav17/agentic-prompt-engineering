@@ -202,3 +202,17 @@ Notes on the Price List data:
 | Titan Text Embeddings V2: model ID `amazon.titan-embed-text-v2:0` via `InvokeModel`; body `inputText`, `dimensions` (256, 512, 1024), `normalize`; response `embedding` | doc + AWS blog; request shape checked with botocore `Stubber` | Confirmed; not run live |
 | Prompt-cache break-even from the price snapshot: Claude Sonnet 5.5 pays off from the 2nd use of a prefix within the TTL; Nova Lite has no write charge | computed from `tools/pricing.yaml` (retrieved 2026-12-12) | Computed, not measured |
 | Embedding prices | not checked | Not in `tools/pricing.yaml`; break-even functions take lookup cost as an input |
+
+## AgentCore Memory strategies (2026-12-14)
+
+| Fact | Method | Result |
+|---|---|---|
+| Strategy types in `CreateMemory`: semantic, summary, user preference, episodic, custom (built-in with overrides, or self-managed) | introspect, botocore 1.44.23 | Confirmed |
+| Built-in steps: extraction, consolidation, and reflection (episodic) | doc | Confirmed |
+| Episodic: episodes per session, reflections at a parent namespace path | doc + AWS blog; `episodicMemoryStrategy.reflectionConfiguration.namespaceTemplates` | Confirmed |
+| Self-managed: trigger conditions (message count, token count, idle timeout); payloads delivered via S3 and SNS | doc | Confirmed |
+| Namespaces: variables `actorId`, `sessionId`, `memoryStrategyId`; leading and trailing slash prevent prefix collisions; custom variables via `namespaceKeys` | doc + introspect | Confirmed |
+| `recordExpirySpecification` is a union: `recordExpiryDurationDays` (min 31) *or* `action` (`REMOVE`) | introspect + Stubber | Confirmed. An earlier draft set both; the Stubber test caught it |
+| `eventExpiryDuration`: the API accepts 3 to 3650 days; the developer guide documents up to 365 days | introspect + doc | Discrepancy noted; the example accepts 3 to 365 |
+| Built-in strategies ignore PII by default | AWS blog, supplementary | Not confirmed in the developer guide |
+| `RetrievalConfig` fields: `top_k`, `relevance_score`, `strategy_id`, `initialization_query` | introspect, `bedrock-agentcore` 1.30.0 | Confirmed |

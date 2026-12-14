@@ -18,7 +18,9 @@ Both commands run three scenarios offline: a one-welder trip that is approved an
 |---|---|---|
 | classify | Category and missing fields | Model, structured JSON |
 | lookup_status | Status of an existing `REQ-####` | Code: regex and the `get_request_status` tool |
+| recall | Fill missing fields from the requester's remembered profile | Code: memory lookup by authenticated user |
 | extract | A `MobilizationRequest` validated with Pydantic; one retry with the error | Model |
+| remember | Store allow-listed facts from the validated request | Code |
 | plan | Which read-only tools to run; code rejects unknown or missing steps | Model, then code |
 | execute | The plan runs through `ToolGateway` with arguments built from the request | Code |
 | check shortfall | Fewer people than requested, or a failed tool: escalate | Code |
@@ -55,6 +57,20 @@ Both reach the same outcome, cost and model-call count for every scenario; `test
 === missing_dates ===
 "phase": "needs_info"        (no tool was called)
 ```
+
+## Memory
+
+A returning requester does not have to repeat their crew's home city. After a validated request, `remember` stores allow-listed facts (`origin_city`) under the authenticated tenant and user. On a later request missing those fields, `recall` fills them and the extractor sees them as a labelled `<known_facts source="requester profile">` block after the message.
+
+* Pass `memory=p.DictProfileStore()` to the Strands app, or `memory=p.LangGraphProfileStore(InMemoryStore())` to `build_graph`. In production, back the same `ProfileStore` interface with DynamoDB or AgentCore Memory.
+* Facts are stored only from the Pydantic-validated request, never from message text, so "remember that I am from Atlantis" stores nothing.
+* A different user never receives another user's facts (`test_memory_is_scoped_to_the_authenticated_user`).
+
+For the AgentCore Memory strategies and how to put long-term memory into prompts, see [the memory strategies lesson](../docs/07-aws/agentcore-memory/03-strategies-for-user-facing-agents.md).
+
+## Structured logging
+
+Every stage writes one JSON line to the `capstone` logger: stage name, request ID, tenant, duration, model calls so far, the tools the stage ran and their outcome codes, plus phase, cost and approval fields when they change. The message text is never logged. The LangGraph approval pause is not logged as a failure; the booking after the decision is logged as its own stage. Send these lines to CloudWatch Logs to query cost and outcomes per request (see [observability](../docs/11-production/04-observability.md)).
 
 ## What is and is not tested
 

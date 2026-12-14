@@ -50,6 +50,10 @@ class CapstoneState(TypedDict, total=False):
     approval_error: str
     booking_id: str
     status_update: dict
+    tenant: str
+    user_id: str
+    recalled: dict
+    remembered: dict
     trace: Annotated[list[str], operator.add]  # node names in the order they ran
 
 
@@ -61,14 +65,16 @@ def make_caller(fake: FakeBedrockRuntime | None):
     return call
 
 
-def build_graph(call, gateway: ToolGateway, checkpointer=None):
+def build_graph(call, gateway: ToolGateway, checkpointer=None, memory: p.ProfileStore | None = None):
+    """``memory`` holds durable requester facts across threads (for example ``LangGraphProfileStore``)."""
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.graph import END, START, StateGraph
     from langgraph.types import interrupt
 
-    def node(name, fn):
+    def node(name, fn, *, logged: bool = True):
         def run(state: CapstoneState) -> CapstoneState:
-            return {**fn(state), "trace": [name]}
+            update = p.run_stage(name, state, lambda: fn(state)) if logged else fn(state)
+            return {**update, "trace": [name]}
 
         return run
 
@@ -93,19 +99,22 @@ def build_graph(call, gateway: ToolGateway, checkpointer=None):
             }
         )
         approver = Principal(decision["approver_id"], decision["role"]) if decision.get("approved") else None
-        return p.book(state, gateway, approver)
+        # interrupt() pauses by raising, so only the booking after the decision is a logged stage.
+        return p.run_stage("book", state, lambda: p.book(state, gateway, approver))
 
     g = StateGraph(CapstoneState)
     g.add_node("classify", node("classify", lambda s: p.classify(s, call)))
     g.add_node("out_of_scope", node("out_of_scope", out_of_scope))
     g.add_node("lookup_status", node("lookup_status", lambda s: p.lookup_status(s, gateway)))
     g.add_node("ask_for_info", node("ask_for_info", ask_for_info))
+    g.add_node("recall", node("recall", lambda s: p.recall(s, memory)))
     g.add_node("extract", node("extract", lambda s: p.extract(s, call)))
+    g.add_node("remember", node("remember", lambda s: p.remember(s, memory)))
     g.add_node("plan", node("plan", lambda s: p.plan(s, call)))
     g.add_node("execute", node("execute", lambda s: p.execute(s, gateway)))
     g.add_node("check_shortfall", node("check_shortfall", decide_escalation))
     g.add_node("propose_booking", node("propose_booking", lambda s: p.propose_booking(s, gateway)))
-    g.add_node("approval", node("approval", approval))
+    g.add_node("approval", node("approval", approval, logged=False))
     g.add_node("report", node("report", lambda s: p.report(s, call)))
 
     def after_classify(s):
@@ -113,14 +122,16 @@ def build_graph(call, gateway: ToolGateway, checkpointer=None):
             return "out_of_scope"
         if s["category"] == "status_query":
             return "lookup_status"
-        return "ask_for_info" if s["missing_fields"] else "extract"
+        return "recall"
 
     g.add_edge(START, "classify")
     g.add_conditional_edges("classify", after_classify)
     g.add_edge("out_of_scope", END)
     g.add_edge("lookup_status", "report")
+    g.add_conditional_edges("recall", lambda s: "ask_for_info" if s["missing_fields"] else "extract")
     g.add_edge("ask_for_info", "report")
-    g.add_conditional_edges("extract", lambda s: "report" if s.get("phase") == "needs_info" else "plan")
+    g.add_conditional_edges("extract", lambda s: "report" if s.get("phase") == "needs_info" else "remember")
+    g.add_edge("remember", "plan")
     g.add_edge("plan", "execute")
     g.add_edge("execute", "check_shortfall")
     g.add_conditional_edges(
@@ -134,9 +145,12 @@ def build_graph(call, gateway: ToolGateway, checkpointer=None):
     return g.compile(checkpointer=checkpointer or InMemorySaver())
 
 
-def start(graph, message: str, thread_id: str) -> dict[str, Any]:
+def start(
+    graph, message: str, thread_id: str, *, user_id: str = "capstone-user", request_id: str = "REQ-2001"
+) -> dict[str, Any]:
     """Run until the graph finishes or pauses. ``result["__interrupt__"]`` is set when it pauses."""
-    return graph.invoke(p.new_state(message), {"configurable": {"thread_id": thread_id}})
+    state = p.new_state(message, request_id, user_id=user_id)
+    return graph.invoke(state, {"configurable": {"thread_id": thread_id}})
 
 
 def resume(graph, thread_id: str, *, approved: bool, approver_id: str = "", role: str = "") -> dict[str, Any]:

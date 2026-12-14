@@ -88,6 +88,16 @@ SCENARIOS: dict[str, dict] = {
             "1 welder planned for Houston. Waiting for approval.",
         ],
     },
+    "returning_requester": {
+        # No origin city in the message. With memory, the requester's remembered home city fills the gap.
+        "message": "Send 1 welder to Houston, 2026-10-05 to 2026-10-08.",
+        "replies": [
+            _cls("mobilization", ["origin_city"]),
+            _req("welder", 1, "Pune", "Houston", "2026-10-05", "2026-10-08"),
+            PLAN,
+            "1 welder planned for Houston from Pune (remembered). Waiting for approval.",
+        ],
+    },
     "missing_dates": {
         "message": "Send 2 welders to Houston.",
         "replies": [

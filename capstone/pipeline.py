@@ -31,10 +31,12 @@ Design notes:
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 from collections.abc import Callable
 from datetime import date
-from typing import Any
+from typing import Any, Protocol
 
 from examples.m04_structured_output.validate_retry import parse_with_retry
 from examples.m09_evaluation.trajectory_eval import TrajectorySpec, evaluate
@@ -44,6 +46,110 @@ from workforce.policy import Principal, ToolGateway
 
 CallModel = Callable[[str, str], str]  # (system prompt, user text) -> reply text
 State = dict[str, Any]
+
+log = logging.getLogger("capstone")
+
+
+# --- requester memory -----------------------------------------------------------------------------
+REMEMBERED_FIELDS = ("origin_city",)  # allow-list: stable facts about a requester, never per-trip values
+
+
+class ProfileStore(Protocol):
+    """Where durable requester facts live.
+
+    A dict in tests; a LangGraph store, DynamoDB or AgentCore Memory in production.
+    """
+
+    def get(self, tenant: str, user_id: str) -> dict[str, Any]: ...
+
+    def put(self, tenant: str, user_id: str, facts: dict[str, Any]) -> None: ...
+
+
+class DictProfileStore:
+    def __init__(self) -> None:
+        self.data: dict[tuple[str, str], dict[str, Any]] = {}
+
+    def get(self, tenant: str, user_id: str) -> dict[str, Any]:
+        return dict(self.data.get((tenant, user_id), {}))
+
+    def put(self, tenant: str, user_id: str, facts: dict[str, Any]) -> None:
+        self.data[(tenant, user_id)] = dict(facts)
+
+
+class LangGraphProfileStore:
+    """Adapts a LangGraph ``BaseStore`` (``InMemoryStore`` here; a durable store in production)."""
+
+    def __init__(self, store: Any) -> None:
+        self.store = store
+
+    def get(self, tenant: str, user_id: str) -> dict[str, Any]:
+        item = self.store.get(("profiles", tenant), user_id)
+        return dict(item.value) if item else {}
+
+    def put(self, tenant: str, user_id: str, facts: dict[str, Any]) -> None:
+        self.store.put(("profiles", tenant), user_id, dict(facts))
+
+
+def recall(state: State, memory: ProfileStore | None) -> State:
+    """Fill missing fields from memory. Only allow-listed fields, and only for this tenant and user."""
+    if memory is None or not state.get("missing_fields"):
+        return {}
+    known = memory.get(state["tenant"], state["user_id"])
+    recalled = {f: known[f] for f in REMEMBERED_FIELDS if f in state["missing_fields"] and known.get(f)}
+    if not recalled:
+        return {}
+    return {"recalled": recalled, "missing_fields": [f for f in state["missing_fields"] if f not in recalled]}
+
+
+def remember(state: State, memory: ProfileStore | None) -> State:
+    """Store allow-listed facts from the *validated* request, never from the raw message text."""
+    if memory is None or "request" not in state:
+        return {}
+    facts = memory.get(state["tenant"], state["user_id"])
+    facts.update({f: state["request"][f] for f in REMEMBERED_FIELDS if state["request"].get(f)})
+    facts["source_request_id"] = state["request_id"]
+    memory.put(state["tenant"], state["user_id"], facts)
+    return {"remembered": {f: facts[f] for f in REMEMBERED_FIELDS if f in facts}}
+
+
+# --- structured logging ---------------------------------------------------------------------------
+_LOGGED_KEYS = ("phase", "category", "plan_corrected", "total_usd", "approver_role", "booking_id")
+
+
+def run_stage(name: str, state: State, fn: Callable[[], State]) -> State:
+    """Run one stage and log a JSON line: ids, outcome and timing. The message text is never logged."""
+    start = time.perf_counter()
+    try:
+        update = fn()
+    except Exception as exc:
+        log.error(
+            json.dumps(
+                {
+                    "event": "stage_failed",
+                    "stage": name,
+                    "request_id": state["request_id"],
+                    "error": type(exc).__name__,
+                }
+            )
+        )
+        raise
+    merged = {**state, **update}
+    record = {
+        "event": "stage",
+        "stage": name,
+        "request_id": state["request_id"],
+        "tenant": state.get("tenant"),
+        "ms": round((time.perf_counter() - start) * 1000, 1),
+        "model_calls": merged.get("model_calls", 0),
+        "tools": [t for t, _ in update.get("outcomes", [])][len(state.get("outcomes", [])) :],
+        "tool_codes": [c for _, c in update.get("outcomes", [])][len(state.get("outcomes", [])) :],
+    }
+    record.update({k: update[k] for k in _LOGGED_KEYS if k in update})
+    if "recalled" in update:
+        record["recalled_fields"] = sorted(update["recalled"])
+    log.info(json.dumps(record))
+    return update
+
 
 READ_STEPS = ("check_availability", "search_flights", "search_hotels")
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
@@ -55,9 +161,19 @@ def _json_text(raw: str) -> str:
     return _FENCE.sub("", raw.strip())
 
 
-def new_state(message: str, request_id: str = "REQ-2001") -> State:
-    """Initial state. ``request_id`` is assigned by the application, never by the model."""
-    return {"message": message, "request_id": request_id, "model_calls": 0, "outcomes": []}
+def new_state(
+    message: str, request_id: str = "REQ-2001", *, tenant: str = "meridian", user_id: str = "capstone-user"
+) -> State:
+    """Initial state. ``request_id``, ``tenant`` and ``user_id`` come from the application and the identity
+    provider, never from the model or the message text."""
+    return {
+        "message": message,
+        "request_id": request_id,
+        "tenant": tenant,
+        "user_id": user_id,
+        "model_calls": 0,
+        "outcomes": [],
+    }
 
 
 # --- stages -----------------------------------------------------------------------------------------
@@ -91,7 +207,13 @@ def extract(state: State, call_model: CallModel) -> State:
         calls["n"] += 1
         return _json_text(call_model(prompts.load("extractor"), prompt))
 
-    outcome = parse_with_retry(ask, MobilizationRequest, state["message"], max_retries=1)
+    prompt = state["message"]
+    if state.get("recalled"):
+        # Remembered facts go in as labelled data after the message, so the model can tell them apart.
+        prompt += (
+            '\n<known_facts source="requester profile">' + json.dumps(state["recalled"]) + "</known_facts>"
+        )
+    outcome = parse_with_retry(ask, MobilizationRequest, prompt, max_retries=1)
     update: State = {"model_calls": state["model_calls"] + calls["n"]}
     if outcome.value is None:
         update["phase"] = "needs_info"
@@ -284,6 +406,8 @@ def summary(state: State) -> State:
         "approver_role",
         "booking_id",
         "escalation_reason",
+        "recalled",
+        "remembered",
         "status_update",
         "model_calls",
     )

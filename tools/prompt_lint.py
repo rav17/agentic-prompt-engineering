@@ -54,7 +54,7 @@ _SHOUT = re.compile(
 )
 _OUTPUT_HINT = re.compile(
     r"\b(?:format|respond|reply|answer|return|output|json|schema|markdown|bullet|table|sentences?|words?|"
-    r"<\w+>)\b",
+    r"numbered|list|lines?|characters?|<\w+>)\b",
     re.I,
 )
 _DELIMITER = re.compile(r"(?m)^(?:#{1,6} |```|<\w[\w-]*>|---\s*$)")

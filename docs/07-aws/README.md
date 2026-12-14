@@ -13,6 +13,7 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 
 - [Memory: concepts, strategies and retrieval](./agentcore-memory/01-memory-fundamentals-and-retrieval.md)
 - [Memory: event economics and safety](./agentcore-memory/02-event-economics-and-safety.md)
+- [Memory: strategies for user-facing agents, and memory in prompts](./agentcore-memory/03-strategies-for-user-facing-agents.md)
 - [Runtime: cost and lifecycle](./agentcore-runtime/01-runtime-cost-and-lifecycle.md)
 - [Gateway and Harness: tools, context and measurement](./agentcore-gateway-harness/01-gateway-and-harness.md)
 - [Evaluations: scoring sessions in development, CI and production](./agentcore-evaluations/01-evaluations.md)

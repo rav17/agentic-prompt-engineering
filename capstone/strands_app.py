@@ -31,40 +31,57 @@ def make_caller(fake: FakeBedrockRuntime | None):
     return call
 
 
-def run(message: str, *, fake: FakeBedrockRuntime | None = None, gateway: ToolGateway | None = None) -> dict:
+def run(
+    message: str,
+    *,
+    fake: FakeBedrockRuntime | None = None,
+    gateway: ToolGateway | None = None,
+    memory: p.ProfileStore | None = None,
+    request_id: str = "REQ-2001",
+) -> dict:
     gateway = gateway or ToolGateway(Principal("capstone-user", "coordinator"))
     call = make_caller(fake)
-    state = p.new_state(message)
-    state |= p.classify(state, call)
+    state = p.new_state(message, request_id, user_id=gateway.principal.user_id)
 
+    def stage(name: str, fn) -> None:
+        state.update(p.run_stage(name, state, fn))
+
+    stage("classify", lambda: p.classify(state, call))
     if state["category"] == "out_of_scope":
-        state["phase"] = "out_of_scope"  # no report call: a fixed reply needs no model
-        state["reply"] = "I handle workforce mobilization requests only."
-        return state
+        stage(
+            "out_of_scope",
+            lambda: {"phase": "out_of_scope", "reply": "I handle workforce mobilization requests only."},
+        )
+        return state  # no report call: a fixed reply needs no model
     if state["category"] == "status_query":
-        state |= p.lookup_status(state, gateway)
-        state |= p.report(state, call)
+        stage("lookup_status", lambda: p.lookup_status(state, gateway))
+        stage("report", lambda: p.report(state, call))
         return state
+    stage("recall", lambda: p.recall(state, memory))
     if state["missing_fields"]:
-        state["phase"] = "needs_info"
-        state |= p.report(state, call)
+        stage("ask_for_info", lambda: {"phase": "needs_info"})
+        stage("report", lambda: p.report(state, call))
         return state
 
-    state |= p.extract(state, call)
+    stage("extract", lambda: p.extract(state, call))
     if state.get("phase") == "needs_info":
-        state |= p.report(state, call)
+        stage("report", lambda: p.report(state, call))
         return state
-    state |= p.plan(state, call)
-    state |= p.execute(state, gateway)
+    stage("remember", lambda: p.remember(state, memory))
+    stage("plan", lambda: p.plan(state, call))
+    stage("execute", lambda: p.execute(state, gateway))
     reason = p.needs_escalation(state)
-    state |= p.escalate(state, gateway, reason) if reason else p.propose_booking(state, gateway)
-    state |= p.report(state, call)
+    if reason:
+        stage("escalate", lambda: p.escalate(state, gateway, reason))
+    else:
+        stage("propose_booking", lambda: p.propose_booking(state, gateway))
+    stage("report", lambda: p.report(state, call))
     return state
 
 
 def confirm(state: dict, gateway: ToolGateway, approver: Principal | None) -> dict:
     """Called by your approval UI. ``approver=None`` means the human rejected the booking."""
-    return state | p.book(state, gateway, approver)
+    return state | p.run_stage("book", state, lambda: p.book(state, gateway, approver))
 
 
 def demo(scenario: str = "welder_houston") -> dict[str, Any]:
