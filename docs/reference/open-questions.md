@@ -1,4 +1,4 @@
-# Open questions
+﻿# Open questions
 
 These items are not verified, or need a decision. Each one names the lessons it affects. Close an item by moving it to [verification-log.md](./verification-log.md) with the evidence.
 
@@ -15,9 +15,9 @@ These items are not verified, or need a decision. Each one names the lessons it 
 
 | ID | Item | Affects | Current handling |
 |---|---|---|---|
-| Q5 | Bedrock Prompt Optimization (`OptimizePrompt`) pricing and limits. | 06-A5, 07-bedrock | Link to the docs and say "check current pricing". |
-| Q6 | Intelligent Prompt Routing: the supported model families. **Partly resolved 2026-12-13:** AWS's routing page lists Amazon Nova Lite and Pro and three Meta Llama models, routes within one model family, and does not list Claude. The earlier disagreement between sources was not re-examined, and the list can change. | 06-D18 | Link to the docs and show the concept with a custom router. |
-| Q7 | Guardrails text-unit size and price. | 06-C16 | Read from the Price List if present, otherwise link. |
+| Q5 | Bedrock Prompt Optimization (`OptimizePrompt`) pricing and limits. **Resolved 2026-12-13:** the AWS pricing page bills the simple optimizer on input prompt tokens plus optimized prompt tokens at $0.03 per 1,000 tokens, and bills Advanced Prompt Optimization as on-demand standard-tier tokens by formula. The docs page gives a model eligibility table and "about 1k tokens or less" guidance. Rates can change. | 06-A5, 07-bedrock | Link to the docs and say "check current pricing". |
+| Q6 | Intelligent Prompt Routing: the supported model families. **Partly resolved 2026-12-13:** AWS's routing page lists Amazon Nova Lite and Pro and three Meta Llama models, routes within one model family, and does not list Claude. The Bedrock pricing page (fetched the same day) still describes Claude 3.5 Sonnet and Claude 3 Haiku routing as an example, so the two AWS pages disagree. Check the console for the current router list. | 06-D18 | Link to the docs and show the concept with a custom router. |
+| Q7 | Guardrails text-unit size and price. **Partly resolved 2026-12-13:** the pricing page defines a text unit as up to 1,000 characters (5,600 characters bill as 6 units). The per-unit price for each filter was not extracted. | 06-C16 | Read from the Price List if present, otherwise link. |
 | Q8 | The Strands `"agentic"` context-manager preset is experimental, and its extra token cost is not measured. | 08-strands context lesson | Mark it experimental and show `"auto"` as the default. |
 | Q9 | LangSmith tracing page and an AgentCore + LangGraph ADOT walkthrough. | 08-langgraph observability | Use the generic AgentCore observability env-var setup. |
 | Q10 | `AgentCoreMemoryStore` namespace semantics beyond the 2-tuple `put` and the `search` prefix. | 08-langgraph memory | Show only the verified calls. |

@@ -9,7 +9,7 @@ The smallest prompt that still completes the task safely is usually a better tar
 ### Measurement protocol
 
 1. **Freeze the baseline:** record prompt version, model alias, Region, inference parameters, tools, memory settings and task dataset.
-2. **Measure each section:** system, tools, memory, history, retrieved data, user and expected output. Use `tools/token_budget.py`; offline counts are **approx.**. For eligible AWS requests, CountTokens is free but requires permission and model/endpoint support ([AWS CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html), checked 2026-12-13).
+2. **Measure each section:** system, tools, memory, history, retrieved data, user and expected output. Use `tools/token_budget.py`; offline counts are **approx.**. For eligible AWS requests, CountTokens is free but requires the `bedrock:CountTokens` permission and model support. Some Claude models, including those offered only through cross-Region inference on `bedrock-runtime`, do not support it there. AWS documents a `count_tokens` call on the `bedrock-mantle` endpoint for those models, and the AWS SDKs do not expose a method for it ([AWS CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html), fetched 2026-12-13).
 3. **Observe full usage:** capture input, output, cache reads/writes, model calls, tool calls, memory events/retrievals and Runtime active CPU/memory.
 4. **Compare one change at a time:** run baseline and candidate over identical cases with the same model and settings.
 5. **Protect quality:** compare task correctness, required fields, safety/authorization, tool choice, grounded evidence, refusal behavior, truncation and human corrections.
@@ -168,23 +168,23 @@ Capture prompt/tool/model version, one representative workload and a fixed golde
 
 **Quiz**
 
-1. What is a valid quality guard for a prompt reduction?
-2. Why should a cost comparison aggregate a complete agent task?
-3. What is the difference between tool-estimated cost and billed usage?
+1. You cut the system prompt by 35%. Input tokens per call fell, but average calls per task rose from 4 to 6 because the agent now re-asks for missing fields. Did you save money? What do you compare?
+2. Your offline ledger says the prompt is 1,900 tokens, and CountTokens returns 2,250 for the same request. Which number do you report, and how do you label the other?
+3. Your cost-model output for last month is $410 and the AWS bill for the same usage is $455. Name two places to look for the gap before you doubt the tool.
 
 <details><summary>Answers</summary>
 
-1. Same-task evals showing required correctness, safety, tool behavior and evidence remain acceptable.
-2. A change can add calls, retrieval, retries, cache writes, memory usage or runtime time outside the edited prompt.
-3. Tool output is a model based on observed inputs and a dated rate snapshot; actual billing must be verified with AWS billing data.
+1. Not necessarily. Compare total tokens, calls, retries and cost per completed task, along with the quality guard, on the same cases. Fewer tokens per call can be outweighed by two extra calls that each resend the stable prefix.
+2. Report the CountTokens figure as the real count, since AWS documents it as matching what inference would charge. Label the ledger figure **approx.**.
+3. Usage the tool was not given (retries, extra model calls, memory extraction, retrieval, observability and storage) and a rate snapshot that has aged. The model is an estimate of observed inputs, so billing data is the reference.
 
 </details>
 
 ## 10. Sources
 
-- [Amazon Bedrock CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) — checked 2026-12-13.
-- [Amazon Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — checked 2026-12-13.
-- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — checked 2026-12-13.
-- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — checked 2026-12-13.
+- [Amazon Bedrock CountTokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html) — fetched 2026-12-13 (confirmed: no charge, model-specific counts, `bedrock-mantle` alternative).
+- [Amazon Bedrock prompt caching](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) — fetched 2026-12-13 for the caching lesson.
+- [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) — fetched 2026-12-13 for the Runtime lesson.
+- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — not re-fetched in this revision.
 - [Repository token, cost and pricing tools](../../tools/README.md) and [dated pricing snapshot](../../tools/pricing.yaml) — snapshot retrieved 2026-12-12.
 

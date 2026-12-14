@@ -36,15 +36,15 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 
 **Effect / measurement:** Compare CountTokens or the local **approx.** ledger before and after; verify placeholder resolution and task output. A template variable is not inherently cheaper if its value is still sent in full.
 
-**Trade-offs:** Do not remove context needed to interpret a value. Prompt Management stores/version-controls reusable prompts but does not make variable content free. Source: [Prompt management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html), checked 2026-12-13.
+**Trade-offs:** Do not remove context needed to interpret a value. Prompt Management stores/version-controls reusable prompts but does not make variable content free. Source: [Prompt management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html), not re-fetched in this revision.
 
 ### <a id="technique-5-bedrock-prompt-optimization"></a>Technique 5 — Bedrock Prompt Optimization [Bedrock]
 
-**What / how:** Treat Bedrock simple Prompt Optimization as a heuristic rewrite of one short prompt for one model, not an automatic production deployment. AWS says it works best for prompts of approximately **1,000 tokens or less** and does not use evaluation data; it documents supported model/Region combinations. Compare the original with the optimized variant, preserve required constraints, and check eligibility/current pricing before invoking it. (AWS [Optimize a prompt](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html), checked 2026-12-13.)
+**What / how:** Treat Bedrock simple Prompt Optimization as a heuristic rewrite of one short prompt for one model, not an automatic production deployment. AWS says it works best for prompts of approximately **1,000 tokens or less** and does not use evaluation data; it documents supported model/Region combinations. Compare the original with the optimized variant, preserve required constraints, and check eligibility before invoking it. AWS also documents a separate **Advanced Prompt Optimization**, which uses evaluation data and can target several models. It is a different, iterative service operation, and its token use follows the formulas on the Bedrock pricing page. (AWS [Optimize a prompt](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html), fetched 2026-12-13.)
 
-**Effect / measurement:** Count both prompts with the model's tokenizer, run the same golden eval, and record the optimization operation's cost and latency separately. This page does not claim that optimization shortens a prompt or improves quality. Pricing and limits remain an open verification question in the [open-questions log](../reference/open-questions.md#not-verified-in-research).
+**Effect / measurement:** Count both prompts with the model's tokenizer, run the same golden eval, and record the optimization operation's cost and latency separately. AWS's pricing page says simple optimization is billed on the input prompt tokens plus the resulting optimized prompt tokens, so a rewrite that makes the prompt longer also costs more to produce. The rate is kept in the [open-questions log](../reference/open-questions.md#not-verified-in-research) with its fetch date, not in this lesson. This page does not claim that optimization shortens a prompt or improves quality.
 
-**Trade-offs:** The output may change intent, add verbosity or omit safety requirements. Optimization itself is a service operation; pricing remains unresolved in Q5. Support varies by model and Region, so use the documentation's current eligibility table rather than assuming broad availability.
+**Trade-offs:** The output may change intent, add verbosity or omit safety requirements. Support varies by model and Region: the eligibility table on the AWS page lists specific model IDs, and many have no single-Region support, so read the current table rather than assuming broad availability.
 
 ### <a id="technique-6-use-emphasis-proportionately"></a>Technique 6 — Use emphasis proportionately [Any]
 
@@ -125,7 +125,7 @@ agent = create_agent(model, tools=[lookup_invoices], system_prompt=(
 - Prompt compression is not permission to remove security, privacy, authorization or uncertainty handling.
 - Few-shot examples may be task data, not general instructions; test dissimilar cases.
 - Variable substitution does not reduce tokens unless it avoids resending content.
-- Prompt Optimization pricing/limits are unresolved; do not assume it is free.
+- Simple Prompt Optimization is billed per token on both the input and the rewritten prompt; do not assume it is free.
 - Vendor prompting recommendations are hypotheses to validate for the selected model and task.
 
 ## 9. Exercise and self-check quiz
@@ -140,23 +140,24 @@ Use the carrier lookup tool for the supplied tracking ID. Return JSON with `stat
 
 **Quiz**
 
-1. When should an example remain in a prompt?
-2. Does replacing pasted text with a variable automatically reduce model input tokens?
-3. What must be checked before using Prompt Optimization in a production workflow?
+1. Your prompt has three few-shot examples (about 300 tokens). A one-sentence rule scores the same on your golden set, including edge cases. Which do you keep, and what would change your mind?
+2. A teammate moves a 2,000-token policy into a Prompt Management variable and says input tokens will drop. Is that right?
+3. Prompt Optimization returns a prompt that is 40% shorter. It drops "never refund orders over the limit without approval". What went wrong in your process, and how do you catch it next time?
 
 <details><summary>Answers</summary>
 
-1. When it teaches a pattern that a shorter rule does not convey as accurately.
-2. No; if the full value is still sent, it still consumes input.
-3. Current model/service eligibility, pricing/limits, output quality and safety constraints.
+1. Keep the rule and drop the examples. Bring examples back if a new failure appears that the rule does not cover, such as a dissimilar edge case.
+2. No. If the variable is filled with the same 2,000 tokens, the model still receives them. Savings come only from not sending the content, for example by retrieving a passage instead.
+3. The optimized text was accepted without a regression check. Keep the safety rules as eval cases (a refund over the limit must be escalated) and run the golden set on every rewrite before adopting it.
 
 </details>
 
 ## 10. Sources
 
-- [Amazon Bedrock Prompt management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html) — checked 2026-12-13.
-- [Amazon Bedrock Prompt optimization](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html) — checked 2026-12-13; pricing/limits remain unresolved.
-- [Claude prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) — checked 2026-12-13.
-- [AWS Prescriptive Guidance: prompt engineering best practices](https://docs.aws.amazon.com/prescriptive-guidance/latest/llm-prompt-engineering-best-practices/best-practices.html) — checked 2026-12-13.
-- [Repository verification log](../reference/verification-log.md) — package/model facts and prior checks, re-reviewed 2026-12-13.
+- [Amazon Bedrock Prompt optimization](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-optimize.html) — fetched 2026-12-13 (confirmed: about 1k-token guidance, no evaluation data, Advanced Prompt Optimization exists, per-model eligibility table).
+- [Amazon Bedrock pricing, Prompt Optimization section](https://aws.amazon.com/bedrock/pricing/) — fetched 2026-12-13 (confirmed: simple optimizer billed on input plus optimized tokens).
+- [Amazon Bedrock Prompt management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html) — not re-fetched in this revision.
+- [Claude prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) — not re-fetched in this revision; vendor guidance.
+- [AWS Prescriptive Guidance: prompt engineering best practices](https://docs.aws.amazon.com/prescriptive-guidance/latest/llm-prompt-engineering-best-practices/best-practices.html) — not re-fetched in this revision.
+- [Repository verification log](../reference/verification-log.md) — package/model facts and prior checks.
 
