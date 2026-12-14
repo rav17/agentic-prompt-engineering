@@ -8,7 +8,7 @@ An agent's response may trigger another model call, a tool or a customer-visible
 
 ### <a id="technique-21-constrain-output-shape-and-length"></a>Technique 21 — Constrain output shape and length [Any]
 
-Ask for the minimum useful response, name required fields and state when to omit a preamble. Use a concise response schema for tools where the caller only needs a compact status. Anthropic's tool-design research includes a vendor-reported example in which a response-format choice reduced a sample result; this is a published example, not a general expected saving. (Checked 2026-12-13; see sources.)
+Ask for the minimum useful response, name required fields and state when to omit a preamble. Use a concise response schema for tools where the caller only needs a compact status. Anthropic's tool-design research includes a vendor-reported example in which a response-format choice reduced a sample result; this is a published example, not a general expected saving. (Not re-fetched in this revision; see sources.)
 
 **Effect / measure:** Compare output token usage, completeness, parse success and retries.
 **Trade-offs:** Tight formats can hide caveats, uncertainty or explanations needed by a human. Define a place for errors and unknowns.
@@ -55,6 +55,8 @@ Do not omit safety-relevant caveats or source identifiers.
 ## 4. Bad → good
 
 Replace generic requests for “full detail” with an output contract that the next tool or interface can consume. Retain a field for evidence and uncertainty so brevity does not become unsupported certainty.
+
+**Worked output-cap example (illustrative numbers).** You log 200 responses for a refund-status step. The longest valid JSON result is 180 output tokens and the 99th percentile is 120. Setting `maxTokens` to 4,096 leaves room for a runaway response that you then pay for and must parse. Setting it to 100 truncates more than 1% of valid results (the 99th percentile is already 120), and each truncated JSON object fails to parse and triggers a retry. A cap near 256 covers the observed maximum with margin. Re-measure after any prompt or model change, and when thinking is enabled remember that `max_tokens` also has to hold the thinking tokens.
 
 ## 5. Token and cost impact
 
@@ -106,7 +108,7 @@ The framework's supported structured-output strategy depends on the selected mod
 
 - Do not equate shorter output with correct output.
 - An output cap can truncate JSON or reasoning required for a valid result.
-- Extended thinking availability/settings differ by model; the **1,024-token** minimum above is a documented supported-model constraint, not a universal setting (AWS Claude model docs, checked 2026-12-13).
+- Extended thinking availability/settings differ by model; the **1,024-token** minimum above is a documented constraint for fixed-budget Claude models, not a universal setting ([extended thinking](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-extended-thinking.html), fetched 2026-12-13).
 - Structured output does not establish truth or authorization.
 - Track output and cache usage separately from ordinary input tokens.
 
@@ -122,24 +124,26 @@ Define fields for `eligibility`, `evidence_ids` and `next_step`, with an explici
 
 **Quiz**
 
-1. What should accompany a shorter structured response used by an agent?
-2. Does `maxTokens` equal billed output tokens?
-3. When should extended thinking be enabled?
+1. Your refund step returns `{"status": "ok"}` after you shortened the output. Two weeks later a downstream tool refunds an ineligible order. What did the shortened contract probably drop, and what would you add?
+2. You migrate a request unchanged from an older Claude model to a Claude 5 model. Output cost rises although the prompt is identical. What is the likely cause, and what are two fixes?
+3. A classifier step labels tickets into 5 fixed categories. A teammate proposes enabling extended thinking for it. What do you ask for first?
 
 <details><summary>Answers</summary>
 
-1. Sufficient evidence/provenance, uncertainty and validated fields for downstream actions.
-2. No; it is a configured maximum. Actual usage is reported separately, though the cap can affect quota behavior.
-3. When task evals show that the extra reasoning improves outcomes enough to justify the extra usage.
+1. Evidence IDs and an explicit unknown or failure state. Add `evidence_ids`, an `unknown` value and validation before the tool runs.
+2. Adaptive thinking is on by default on Claude 5 and later, so the request now thinks and bills thinking tokens as output. Send `"thinking": {"type": "disabled"}` where the model allows it, or keep thinking and raise and re-measure `max_tokens`.
+3. An eval comparing accuracy, latency and total output tokens with and without thinking on this step. Simple fixed-label tasks often show no gain, but only the eval can say.
 
 </details>
 
 ## 10. Sources
 
-- [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) — checked 2026-12-13.
-- [Amazon Bedrock quotas](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas.html) — checked 2026-12-13; model-specific quota burndown should be rechecked.
-- [Amazon Bedrock Claude model parameters and extended thinking](https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-anthropic-claude-messages.html) — checked 2026-12-13.
-- [Strands structured output](https://strandsagents.com/docs/user-guide/) — checked 2026-12-13; pinned API details in [verification log](../reference/verification-log.md).
-- [Anthropic writing effective tools for agents](https://www.anthropic.com/research/writing-tools-for-agents) — checked 2026-12-13; reported sample is vendor-specific.
-- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — checked 2026-12-13.
+- [Claude extended thinking on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-extended-thinking.html) — fetched 2026-12-13 (confirmed: 1,024 minimum `budget_tokens`).
+- [Claude adaptive thinking on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/claude-messages-adaptive-thinking.html) — fetched 2026-12-13 (confirmed: adaptive thinking default on Claude 5 and later; thinking billed as output).
+- [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) — not re-fetched in this revision.
+- [Amazon Bedrock quotas](https://docs.aws.amazon.com/bedrock/latest/userguide/quotas.html) — not re-fetched in this revision; model-specific quota burndown should be rechecked.
+- [Amazon Bedrock Claude model parameters](https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-anthropic-claude-messages.html) — not re-fetched in this revision.
+- [Strands structured output](https://strandsagents.com/docs/user-guide/) — not re-fetched in this revision; pinned API details in [verification log](../reference/verification-log.md).
+- [Anthropic writing effective tools for agents](https://www.anthropic.com/research/writing-tools-for-agents) — not re-fetched in this revision; reported sample is vendor-specific.
+- [AWS Well-Architected Generative AI Lens: cost optimization](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/cost-optimization.html) — not re-fetched in this revision.
 
