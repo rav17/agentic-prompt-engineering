@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Capstone runtime: one request through the agent, gateway and model backend",
+    "output": "docs/diagrams/capstone-runtime.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/rav17/agentic-prompt-engineering.git",
+      "revision": "237d4e902b236627d1ec8ca4349f4935ab9c1304",
+      "provider": "github"
+    }
+  },
+  "components": [
+    {
+      "id": "requester",
+      "type": "external",
+      "label": "Requester and approver",
+      "sublabel": "message in; approve or reject",
+      "explanation": "The demo sends a scenario message, then approves a pending booking with an approver Principal. In an application this is the chat UI and the approval UI.",
+      "sources": [
+        {
+          "path": "capstone/strands_app.py",
+          "line": 87,
+          "end_line": 98,
+          "label": "demo: run then confirm"
+        }
+      ],
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "strands_app",
+      "type": "backend",
+      "label": "Strands app",
+      "sublabel": "stages in plain Python",
+      "explanation": "run() calls the pipeline stages with if statements and returns phase awaiting_approval; confirm() books after a human decision. Pending state is kept by the application.",
+      "sources": [
+        {
+          "path": "capstone/strands_app.py",
+          "line": 34,
+          "end_line": 84,
+          "label": "run and confirm"
+        }
+      ],
+      "pos": [
+        260,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "langgraph_app",
+      "type": "backend",
+      "label": "LangGraph app",
+      "sublabel": "StateGraph + interrupt()",
+      "explanation": "The same stages as graph nodes with conditional edges. The approval node pauses with interrupt(); resume() continues with Command(resume=decision) from the checkpointer.",
+      "sources": [
+        {
+          "path": "capstone/langgraph_app.py",
+          "line": 68,
+          "end_line": 145,
+          "label": "build_graph"
+        },
+        {
+          "path": "capstone/langgraph_app.py",
+          "line": 148,
+          "end_line": 160,
+          "label": "start and resume"
+        }
+      ],
+      "pos": [
+        260,
+        600
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "Pipeline stages",
+      "sublabel": "classify, extract, plan, execute, book",
+      "tag": "shared by both apps",
+      "explanation": "Model steps validate the reply (Pydantic, plan check). Tool arguments come from the validated request, never from model text. Escalation is decided in plain Python. Each stage logs one JSON line without the message text.",
+      "sources": [
+        {
+          "path": "capstone/pipeline.py",
+          "line": 180,
+          "end_line": 272,
+          "label": "model and tool stages"
+        },
+        {
+          "path": "capstone/pipeline.py",
+          "line": 307,
+          "end_line": 337,
+          "label": "propose and book"
+        },
+        {
+          "path": "capstone/pipeline.py",
+          "line": 119,
+          "end_line": 151,
+          "label": "run_stage logging"
+        }
+      ],
+      "pos": [
+        740,
+        270
+      ],
+      "size": [
+        170,
+        84
+      ]
+    },
+    {
+      "id": "prompts",
+      "type": "database",
+      "label": "Prompt files",
+      "sublabel": "workforce/prompts/*.md",
+      "sources": [
+        {
+          "path": "workforce/prompts.py",
+          "line": 11,
+          "end_line": 20,
+          "label": "load(name)"
+        }
+      ],
+      "pos": [
+        750,
+        100
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "profiles",
+      "type": "database",
+      "label": "Profile store",
+      "sublabel": "per tenant + user",
+      "tag": "allow-listed fields",
+      "explanation": "recall() fills missing fields and remember() stores only REMEMBERED_FIELDS from the validated request. A dict in tests; a LangGraph store, DynamoDB or AgentCore Memory in production.",
+      "sources": [
+        {
+          "path": "capstone/pipeline.py",
+          "line": 54,
+          "end_line": 90,
+          "label": "ProfileStore"
+        },
+        {
+          "path": "capstone/pipeline.py",
+          "line": 93,
+          "end_line": 113,
+          "label": "recall and remember"
+        }
+      ],
+      "pos": [
+        750,
+        470
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "runtime",
+      "type": "backend",
+      "label": "Model backend switch",
+      "sublabel": "workforce/runtime.py",
+      "explanation": "strands_model() and langchain_model() return a model bound to the offline fake by default, or to the metered live session when PEL_LIVE=1. Strands is forced to non-streaming so usage can be metered.",
+      "sources": [
+        {
+          "path": "workforce/runtime.py",
+          "line": 25,
+          "end_line": 48,
+          "label": "strands_model, langchain_model"
+        }
+      ],
+      "pos": [
+        260,
+        280
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "fake",
+      "type": "backend",
+      "label": "FakeBedrockRuntime",
+      "sublabel": "scripted replies, offline",
+      "tag": "default",
+      "sources": [
+        {
+          "path": "tools/mocks/bedrock.py",
+          "line": 65,
+          "end_line": 70,
+          "label": "FakeBedrockRuntime"
+        }
+      ],
+      "pos": [
+        500,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "meter",
+      "type": "security",
+      "label": "Metered live session",
+      "sublabel": "LiveMeter cap + call limit",
+      "explanation": "One boto3 session with LiveMeter handlers: refuses a call before it is sent once PEL_LIVE_CAP_USD or PEL_LIVE_MAX_CALLS is reached, refuses streaming, and records Converse usage.",
+      "sources": [
+        {
+          "path": "tools/live_budget.py",
+          "line": 144,
+          "end_line": 155,
+          "label": "live_session"
+        },
+        {
+          "path": "tools/live_budget.py",
+          "line": 49,
+          "end_line": 56,
+          "label": "check limits"
+        }
+      ],
+      "pos": [
+        500,
+        360
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "bedrock",
+      "type": "cloud",
+      "label": "Amazon Bedrock",
+      "sublabel": "Converse",
+      "sources": [
+        {
+          "path": "tools/live_budget.py",
+          "line": 68,
+          "end_line": 95,
+          "label": "bedrock-runtime handlers"
+        }
+      ],
+      "pos": [
+        500,
+        480
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "ToolGateway",
+      "sublabel": "role, limits, schema, approval",
+      "explanation": "Every tool call: role allow-list, call limit, Pydantic validation, duplicate-call block, approval bound to the exact arguments for sensitive tools, then the handler. Results are redacted and truncated; every call is audited.",
+      "sources": [
+        {
+          "path": "workforce/policy.py",
+          "line": 197,
+          "end_line": 246,
+          "label": "call and _call"
+        }
+      ],
+      "pos": [
+        990,
+        280
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "approvals",
+      "type": "security",
+      "label": "ApprovalService",
+      "sublabel": "digest of tool + args",
+      "tag": "manager above threshold",
+      "sources": [
+        {
+          "path": "workforce/policy.py",
+          "line": 128,
+          "end_line": 152,
+          "label": "grant and is_approved"
+        }
+      ],
+      "pos": [
+        990,
+        460
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "database",
+      "label": "WorkforceBackend",
+      "sublabel": "in-memory HR, travel, tickets",
+      "sources": [
+        {
+          "path": "workforce/tools.py",
+          "line": 52,
+          "end_line": 60,
+          "label": "WorkforceBackend"
+        }
+      ],
+      "pos": [
+        1230,
+        280
+      ],
+      "size": [
+        150,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Policy enforced in code",
+      "wraps": [
+        "gateway",
+        "approvals"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "AWS (only with PEL_LIVE=1)",
+      "wraps": [
+        "bedrock"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "msg-strands",
+      "from": "requester",
+      "to": "strands_app",
+      "label": "message, confirm()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "msg-langgraph",
+      "from": "requester",
+      "to": "langgraph_app",
+      "label": "message, resume()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "strands-stages",
+      "from": "strands_app",
+      "to": "pipeline",
+      "label": "run stages"
+    },
+    {
+      "id": "langgraph-stages",
+      "from": "langgraph_app",
+      "to": "pipeline",
+      "label": "graph nodes"
+    },
+    {
+      "id": "strands-model",
+      "from": "strands_app",
+      "to": "runtime",
+      "label": "strands_model()"
+    },
+    {
+      "id": "langgraph-model",
+      "from": "langgraph_app",
+      "to": "runtime",
+      "label": "langchain_model()"
+    },
+    {
+      "id": "load-prompts",
+      "from": "pipeline",
+      "to": "prompts",
+      "label": "load prompt"
+    },
+    {
+      "id": "profiles-io",
+      "from": "pipeline",
+      "to": "profiles",
+      "label": "recall / remember"
+    },
+    {
+      "id": "tool-calls",
+      "from": "pipeline",
+      "to": "gateway",
+      "label": "gateway.call(tool, args)",
+      "variant": "security"
+    },
+    {
+      "id": "approval-check",
+      "from": "gateway",
+      "to": "approvals",
+      "label": "is_approved / grant",
+      "variant": "security"
+    },
+    {
+      "id": "run-handler",
+      "from": "gateway",
+      "to": "backend",
+      "label": "validated handler"
+    },
+    {
+      "id": "offline",
+      "from": "runtime",
+      "to": "fake",
+      "label": "offline (default)"
+    },
+    {
+      "id": "live",
+      "from": "runtime",
+      "to": "meter",
+      "label": "PEL_LIVE=1",
+      "variant": "dashed"
+    },
+    {
+      "id": "converse",
+      "from": "meter",
+      "to": "bedrock",
+      "label": "Converse, non-streaming",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "How a request flows",
+      "items": [
+        "Both apps run the same pipeline stages; only control flow and pause/resume differ",
+        "Model stages get their call function from the app, which builds the model via the backend switch",
+        "Status queries skip the model: a regex finds REQ-#### and calls one tool"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Controls in code, not prompts",
+      "items": [
+        "book_travel returns needs_approval until a human approves these exact arguments",
+        "Bookings above the spend threshold need a manager",
+        "Live calls stop at the spend or call limit before they are sent"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Scope",
+      "items": [
+        "Capstone only; the m04 framework examples reach the same gateway through workforce/adapters.py",
+        "Offline by default: tests use the fake and an in-memory backend and profile store"
+      ]
+    }
+  ]
+}

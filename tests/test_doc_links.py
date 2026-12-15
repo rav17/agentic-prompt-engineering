@@ -9,11 +9,18 @@ ROOT = Path(__file__).parents[1]
 FENCE = re.compile(r"^```.*?^```[ \t]*$", re.S | re.M)
 LINK = re.compile(r"\]\(([^)\s]*)\)")
 REF_DEF = re.compile(r"^\[[^\]]+\]:\s*(\S+)", re.M)
-SKIP_DIRS = {".venv", "node_modules", ".git", "__pycache__"}
+SKIP_DIRS = {".venv", "node_modules", ".git", "__pycache__", ".archify"}
+# Locally installed third-party agent skills (git-ignored); their docs use placeholder links.
+SKIP_PREFIXES = (".kiro/skills/",)
 
 
 def _markdown_files() -> list[Path]:
-    return sorted(p for p in ROOT.rglob("*.md") if not SKIP_DIRS & set(p.relative_to(ROOT).parts))
+    return sorted(
+        p
+        for p in ROOT.rglob("*.md")
+        if not SKIP_DIRS & set(p.relative_to(ROOT).parts)
+        and not p.relative_to(ROOT).as_posix().startswith(SKIP_PREFIXES)
+    )
 
 
 def _slug(heading: str) -> str:

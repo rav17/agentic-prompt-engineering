@@ -14,6 +14,8 @@ Both commands run three scenarios offline: a one-welder trip that is approved an
 
 ## The pipeline
 
+See the [interactive runtime diagram](../docs/diagrams/capstone-runtime.html) for the same flow, with the source lines behind each component.
+
 | Stage | What happens | Model or code? |
 |---|---|---|
 | classify | Category and missing fields | Model, structured JSON |

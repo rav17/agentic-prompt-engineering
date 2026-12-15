@@ -15,3 +15,10 @@ learning materials/
 Coursera*.pdf
 # Live run reports (account-specific; may contain usage data)
 evals/live_results/
+# Archify agent skill (third-party, installed locally for Kiro) and its working folders
+.kiro/skills/archify/
+.kiro/skills/archify-pr/
+skills-lock.json
+.archify/
+# Archify delivery receipts record local absolute paths
+docs/diagrams/*.delivery.json

@@ -22,5 +22,5 @@ markers = ["live: calls real AWS APIs; skipped unless PEL_LIVE=1"]
 
 [tool.codespell]
 # Spell check for prose and code; run `codespell` from the repository root (CI does the same).
-skip = "./.venv,./.git,*.json,*.jsonl,*.yaml,*.lock,./evals/live_results"
+skip = "./.venv,./.git,./.kiro,./.archify,*.json,*.jsonl,*.yaml,*.lock,./evals/live_results,./docs/diagrams/*.html"
 ignore-words-list = "unparseable,pre-selected"
