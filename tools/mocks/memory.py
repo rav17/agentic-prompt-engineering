@@ -27,15 +27,15 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-KB = 1000
-MIN_BILLED_EVENT_BYTES = 12 * KB
-MAX_BILLED_EVENT_BYTES = 64 * KB
+# The billing rule lives with the pricing logic; re-exported here for existing imports.
+from tools.cost_model import (  # noqa: F401
+    KB,
+    MAX_BILLED_EVENT_BYTES,
+    MIN_BILLED_EVENT_BYTES,
+    billed_event_bytes,
+)
+
 MAX_MESSAGES_PER_EVENT = 100
-
-
-def billed_event_bytes(size: int) -> int:
-    """Billable size of one short-term event: clamp(size, 12 KB, 64 KB)."""
-    return min(max(size, MIN_BILLED_EVENT_BYTES), MAX_BILLED_EVENT_BYTES)
 
 
 @dataclass

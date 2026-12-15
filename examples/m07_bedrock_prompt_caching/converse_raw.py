@@ -6,7 +6,8 @@ import json
 from typing import Any
 
 from examples.m07_bedrock_prompt_caching.common import QUESTIONS, build_request, display_usage
-from tools.live import bedrock_runtime, is_live, load_env, model_id
+from tools.live import is_live, load_env, model_id
+from tools.live_budget import bedrock_runtime
 from tools.mocks import FakeBedrockRuntime, fake_boto_client
 
 

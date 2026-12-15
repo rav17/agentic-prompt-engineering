@@ -23,11 +23,18 @@ from typing import Any
 
 import yaml
 
-from tools.mocks.memory import billed_event_bytes
-
 DEFAULT_PRICING = Path(__file__).with_name("pricing.yaml")
 GB = 1_000_000_000  # decimal GB, as in the AgentCore pricing page's worked example
 MILLION = 1_000_000
+KB = 1000  # decimal, as in the pricing page's worked example (100,000 x 12 KB = 1.2 GB)
+MIN_BILLED_EVENT_BYTES = 12 * KB
+MAX_BILLED_EVENT_BYTES = 64 * KB
+
+
+def billed_event_bytes(size: int) -> int:
+    """Billable size of one short-term AgentCore Memory event: clamp(size, 12 KB, 64 KB)."""
+    return min(max(size, MIN_BILLED_EVENT_BYTES), MAX_BILLED_EVENT_BYTES)
+
 
 _USAGE_ALIASES = {
     "input": ("input", "inputTokens", "input_tokens"),

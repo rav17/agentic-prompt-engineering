@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from tools.cost_model import bedrock_cost
+from tools.live import is_live, region
 
 # Services whose calls are billed per call but have no price in the snapshot: they count toward the call
 # limit (and stop at it), and are recorded at 0 USD. Knowledge Base Retrieve, AgentCore Memory/Evaluations.
@@ -143,8 +144,6 @@ def live_meter() -> LiveMeter:
 
 def live_session() -> Any:
     """The metered boto3 session for every live client. Refuses to exist unless ``PEL_LIVE=1``."""
-    from tools.live import is_live, region
-
     if not is_live():
         raise RuntimeError("live AWS calls need PEL_LIVE=1 (see .env.example)")
     if "session" not in _LIVE:
@@ -153,6 +152,15 @@ def live_session() -> Any:
         session = boto3.Session(profile_name=os.environ.get("AWS_PROFILE") or None, region_name=region())
         _LIVE["session"] = live_meter().install(session)
     return _LIVE["session"]
+
+
+def bedrock_runtime() -> Any:
+    """A metered ``bedrock-runtime`` client. Refuses to build one unless ``PEL_LIVE=1``.
+
+    Every call counts against ``PEL_LIVE_CAP_USD`` and ``PEL_LIVE_MAX_CALLS``; streaming calls are refused
+    because their usage cannot be metered.
+    """
+    return live_session().client("bedrock-runtime")
 
 
 def reset_live_state() -> None:

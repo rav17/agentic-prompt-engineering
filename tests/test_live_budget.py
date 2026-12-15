@@ -145,11 +145,10 @@ def _answer_locally(session, operation="Converse", parsed=REPLY):
 def test_every_live_entry_point_shares_one_meter(live_env):
     from examples.m05_framework_memory import kb_retriever
     from examples.m09_evaluation import agentcore_eval
-    from tools import live
     from workforce import runtime
 
     assert runtime.live_session() is live_env.live_session() and runtime.live_meter() is live_env.live_meter()
-    raw = live.bedrock_runtime()
+    raw = live_env.bedrock_runtime()
     with Stubber(raw) as stub:
         stub.add_response("converse", REPLY)
         _converse(raw)

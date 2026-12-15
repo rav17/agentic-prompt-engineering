@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from evals.judge import judge
-from tools import live
+from tools import live, live_budget
 from tools.cost_model import bedrock_cost, sum_usage
 from tools.live import load_env
 from tools.mocks import FakeBedrockRuntime
@@ -140,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.live:
         if not live.is_live():
             parser.error("--live calls Bedrock and costs money; set PEL_LIVE=1 to confirm")
-        client = live.bedrock_runtime()
+        client = live_budget.bedrock_runtime()
     dataset = load_dataset(args.dataset)
     results = [
         run_variant(p, dataset, client=client, model_id=model_id, max_tokens=args.max_tokens)

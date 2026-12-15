@@ -1,6 +1,7 @@
 import pytest
 
-from tools.live import bedrock_runtime, is_live, load_env, model_id
+from tools.live import is_live, load_env, model_id
+from tools.live_budget import bedrock_runtime
 
 
 def test_load_env_sets_missing_values_without_overriding_existing_environment(tmp_path, monkeypatch):

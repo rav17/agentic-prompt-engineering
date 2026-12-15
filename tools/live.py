@@ -47,14 +47,5 @@ def region() -> str:
     return os.environ.get("AWS_REGION") or DEFAULT_REGION
 
 
-def bedrock_runtime():
-    """A metered ``bedrock-runtime`` client from ``tools.live_budget.live_session()``.
-
-    Refuses to build one unless ``PEL_LIVE=1``. Every call counts against ``PEL_LIVE_CAP_USD`` and
-    ``PEL_LIVE_MAX_CALLS``; streaming calls are refused because their usage cannot be metered.
-    """
-    if not is_live():
-        raise RuntimeError("live AWS calls need PEL_LIVE=1 (see .env.example)")
-    from tools.live_budget import live_session
-
-    return live_session().client("bedrock-runtime")
+# Live clients come from ``tools.live_budget`` (``live_session``, ``bedrock_runtime``), which depends on
+# this module and not the other way round.
