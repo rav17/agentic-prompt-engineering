@@ -164,7 +164,7 @@ Common patterns are subagents-as-tools, router, handoffs and subgraphs. Subagent
 
 ### AgentCore Runtime deployment
 
-For code-based LangGraph deployment, use the AgentCore CLI `agentcore add runtime --name ... --language python` flow and provide the framework code yourself; there is no LangGraph starter template. The runtime entry point follows `BedrockAgentCoreApp`, `@app.entrypoint def agent_invocation(payload, context)`, and `app.run()`. Validate input, use `context.session_id` only where appropriate, return bounded content, and configure IAM for the minimum model, memory and telemetry calls. This guide creates no Runtime and makes no live AWS calls.
+For LangGraph deployment, the AgentCore CLI can scaffold a project with `agentcore create --framework LangChain_LangGraph` (checked in the CLI command reference on 2026-12-14; earlier CLI versions had no LangGraph template), or you can bring your own code with `agentcore add agent --type byo`. The runtime entry point follows `BedrockAgentCoreApp`, `@app.entrypoint def agent_invocation(payload, context)`, and `app.run()`. Validate input, use `context.session_id` only where appropriate, return bounded content, and configure IAM for the minimum model, memory and telemetry calls. This guide creates no Runtime and makes no live AWS calls.
 
 ### Usage, cost and troubleshooting
 

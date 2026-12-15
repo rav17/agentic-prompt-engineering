@@ -117,6 +117,7 @@ See the [AWS service guide index](../07-aws/README.md).
 2. [Prompt caching in depth](../07-aws/bedrock/02-prompt-caching.md) ▶
 3. [Prompt Management and Prompt Optimization](../07-aws/bedrock/03-prompt-management-and-optimization.md)
 4. [Models, RAG and Guardrails](../07-aws/bedrock/04-models-rag-and-guardrails.md)
+5. [Prompt building for agentic RAG with Knowledge Bases](../07-aws/bedrock/05-agentic-rag-prompt-building.md) ▶
 
 **AgentCore Memory**
 1. [Concepts, strategies and retrieval](../07-aws/agentcore-memory/01-memory-fundamentals-and-retrieval.md)
@@ -136,6 +137,7 @@ See the [AWS service guide index](../07-aws/README.md).
 - [Strands Agents guide](../08-frameworks/strands/guide.md) ▶ — concepts, prompts, tools, structured output, memory, context, caching, multi-agent, Runtime, usage and troubleshooting.
 - [LangGraph and LangChain guide](../08-frameworks/langgraph/guide.md) ▶ — StateGraph, ReAct, `create_agent`, middleware, persistence, AgentCore integrations, Runtime and usage.
 - [Strands vs LangGraph comparison](../08-frameworks/comparison.md) — concern-by-concern comparison and migration cheat-sheet.
+- [When to use Strands and when to use LangGraph](../08-frameworks/choosing-a-framework.md) — decision questions, signals for each framework and a decision record.
 
 ## 09 Evaluation and safety
 1. [LLM-as-judge](../09-evaluation-and-safety/01-llm-as-judge.md) ▶
@@ -161,6 +163,7 @@ See the [production guide index](../11-production/README.md).
 3. [AgentCore Runtime deployment](../11-production/03-agentcore-runtime.md)
 4. [Observability: tracing, dashboards and cost alarms](../11-production/04-observability.md)
 5. [CDK reference stack (synth only)](../11-production/05-cdk-reference.md)
+6. [Coding, performance and security best practices for Bedrock, AgentCore Runtime and AgentCore Memory](../11-production/06-aws-best-practices.md) ▶
 
 ## Capstone: Agentic AI Travel and Workforce Coordination Platform
 See the [capstone README](../../capstone/README.md).

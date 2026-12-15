@@ -11,6 +11,7 @@ Nothing in this module deploys resources. Code blocks are marked illustrative; t
 3. Deploy on AgentCore Runtime with the AgentCore CLI, and keep durable context outside the session.
 4. Trace model and tool calls, chart Bedrock token metrics, and alarm on cost and errors.
 5. Describe the agent's infrastructure and least-privilege IAM in AWS CDK.
+6. Apply coding, performance and security practices for Bedrock, AgentCore Runtime and AgentCore Memory before each deployment.
 
 ## Lessons
 
@@ -21,5 +22,6 @@ Nothing in this module deploys resources. Code blocks are marked illustrative; t
 | [03 AgentCore Runtime](./03-agentcore-runtime.md) | Entry point, sessions, AgentCore CLI workflow, memory identity |
 | [04 Observability](./04-observability.md) | Bedrock runtime metrics, Strands tracing, structured logs, alarms |
 | [05 Infrastructure as code](./05-cdk-reference.md) | A reviewed CDK stack with least-privilege model access |
+| [06 Best practices on AWS](./06-aws-best-practices.md) | Coding, performance and security practices for Bedrock, AgentCore Runtime and AgentCore Memory; pre-deployment checklist |
 
 Prerequisites: [AWS lessons in Module 07](../07-aws/README.md), [the capstone](../../capstone/README.md) and [security examples](../../examples/m06_security/README.md).

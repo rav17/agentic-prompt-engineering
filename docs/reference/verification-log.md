@@ -216,3 +216,33 @@ Notes on the Price List data:
 | `eventExpiryDuration`: the API accepts 3 to 3650 days; the developer guide documents up to 365 days | introspect + doc | Discrepancy noted; the example accepts 3 to 365 |
 | Built-in strategies ignore PII by default | AWS blog, supplementary | Not confirmed in the developer guide |
 | `RetrievalConfig` fields: `top_k`, `relevance_score`, `strategy_id`, `initialization_query` | introspect, `bedrock-agentcore` 1.30.0 | Confirmed |
+
+## Framework choice and AWS best practices (2026-12-14)
+| Fact | Method | Result |
+|---|---|---|
+| AgentCore CLI `--framework` values: `Strands`, `LangChain_LangGraph`, `GoogleADK`, `OpenAIAgents`, `VercelAI`, `BedrockManagedAgents`; TypeScript only for Strands and Vercel AI; A2A for Strands, Google ADK and LangChain_LangGraph | doc (CLI repository `docs/frameworks.md`, `docs/commands.md`) | Confirmed. The earlier "no LangGraph template" claim is outdated; corrected in the comparison and LangGraph guide |
+| LangGraph is a low-level orchestration runtime; use it for explicit control over state and control flow; LangChain agents are the higher-level loop | doc | Confirmed |
+| CLI-created Runtime execution role allows invoking all foundation models and inference profiles; pass a least-privilege role with `--role-arn` | doc (Runtime security best practices) | Confirmed |
+| Any code in the microVM can read execution-role credentials via MMDS; MMDSv2 required from 30 June 2026 (`requireMMDSV2`) | doc | Confirmed |
+| AgentCore does not enforce session-to-user mapping on platform V1 or Instances; V2 microVMs pin sessions created with a user identity | doc | Confirmed |
+| A `toolUse` block in caller input can make the framework run a tool without model reasoning; validate `prompt` as `str` | doc; Strands `Agent.__call__` accepts `str`, content blocks or messages (introspect, 1.69.0) | Confirmed |
+| `bedrock:GuardrailIdentifier` IAM condition rejects requests that omit or change the guardrail; it does not attach one | doc (AWS Prescriptive Guidance) | Confirmed |
+| Bedrock model invocation logging is disabled by default | doc (AWS Prescriptive Guidance) | Confirmed |
+| Service tiers: `reserved`, `priority`, `default`, `flex` via `service_tier`; on-demand quota shared by priority, default and flex | doc | Confirmed |
+| Strands `BedrockModel(boto_client_config=, service_tier=, guardrail_id=, guardrail_version=)`; `Limits(turns, output_tokens, total_tokens, structured_output_attempts)` | introspect, `strands-agents` 1.69.0 | Confirmed |
+| `ChatBedrockConverse(config=, service_tier=, performance_config=, guardrail_config=)` | introspect, `langchain-aws` 1.10.3 | Confirmed |
+| `BedrockAgentCoreApp.add_async_task` / `complete_async_task`; `/ping` reports `HealthyBusy` while tasks are active; generator entrypoints stream as `text/event-stream` | source + introspect, `bedrock-agentcore` 1.30.0 | Confirmed |
+| AgentCore condition keys `actorId`, `sessionId`, `namespace`, `namespaceVariable/${VariableName}`, `subnets`, `securityGroups` | doc (Service Authorization Reference) | Confirmed |
+| Memory poisoning controls: namespace-variable conditions on `CreateEvent`, consolidation prompts, `ApplyGuardrail` on writes | AWS Security Blog | Confirmed as AWS guidance; not run |
+
+## Agentic RAG prompt building (2026-12-14)
+| Fact | Method | Result |
+|---|---|---|
+| `Retrieve` `vectorSearchConfiguration`: `numberOfResults` 1 to 100, `filter`, `overrideSearchType` (`HYBRID`, `SEMANTIC`), `rerankingConfiguration` (`BEDROCK_RERANKING_MODEL`), `implicitFilterConfiguration`; also `managedSearchConfiguration` | introspect, botocore 1.44.23; requests checked with `Stubber` | Confirmed |
+| `RetrievalFilterList` (`andAll`, `orAll`) needs at least 2 conditions | introspect | Confirmed |
+| `Retrieve` and `RetrieveAndGenerate` take `userContext.userId`, described as access-control filtering | introspect (service model docs) | Field confirmed; which data sources honor it not verified, so the example uses metadata filters |
+| `RetrieveAndGenerate`: input text up to 1,000 characters; `textPromptTemplate` up to 4,000; `sessionId` assigned by the service on the first call; `QUERY_DECOMPOSITION` query transformation | introspect | Confirmed |
+| Orchestration template must include `$conversation_history$` and `$output_format_instructions$`; generation template must include `$search_results$`; without `$output_format_instructions$` there are no citations | doc (API reference, user guide) + AWS blog | Confirmed |
+| Without a custom template, Bedrock uses a default with generic example questions and answers | doc | Confirmed |
+| Converse content blocks include `searchResult` (listed for some Anthropic models), `guardContent` with qualifiers `grounding_source`, `query`, `guard_content`; `cachePoint` allowed in `system` and `toolConfig.tools` | introspect + `Stubber` | Confirmed |
+| Agentic retrieval request growth: about 247, 324, 378 input tokens over 3 calls; pre-retrieval about 223 | offline scripted run, `tools.tokens` approx. | Scripted, not measured on a model |

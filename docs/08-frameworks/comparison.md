@@ -8,7 +8,7 @@ The framework controls how prompts, tools, state and model calls are assembled, 
 
 ## 2. The technique
 
-Use Strands when a compact SDK agent loop and straightforward tool integration match the application. Use LangGraph when explicit graph state, branching, resumable workflows or custom orchestration are central. Both can call Bedrock models, use AgentCore Memory and deploy on AgentCore Runtime. Choose only after modeling the same requirements: shared prompt, tools, dataset, output contract, identity scope, limits and eval.
+Use Strands when a compact SDK agent loop and straightforward tool integration match the application. Use LangGraph when explicit graph state, branching, resumable workflows or custom orchestration are central. The [decision guide](./choosing-a-framework.md) turns this into questions and a decision record. Both can call Bedrock models, use AgentCore Memory and deploy on AgentCore Runtime. Choose only after modeling the same requirements: shared prompt, tools, dataset, output contract, identity scope, limits and eval.
 
 | Concern | Strands (pinned behavior) | LangGraph / LangChain (pinned behavior) |
 |---|---|---|
@@ -21,7 +21,7 @@ Use Strands when a compact SDK agent loop and straightforward tool integration m
 | Context handling | `context_manager="auto"`; `"agentic"` is experimental; legacy managers deprecated | `trim_messages`, summarization/context editing middleware, `RemoveMessage` updates |
 | Prompt caching | `CacheConfig(strategy="auto")` for the tested Bedrock path | `BedrockPromptCachingMiddleware` or Converse cache points |
 | Multi-agent | Agents-as-tools, shared-context `Swarm`, explicit `GraphBuilder` | Subagents-as-tools, routers, handoffs, subgraphs |
-| Runtime deploy | AgentCore CLI Strands template or `BedrockAgentCoreApp` | Bring-your-own code using AgentCore `add runtime`; no LangGraph template |
+| Runtime deploy | AgentCore CLI `--framework Strands` (Python or TypeScript) or `BedrockAgentCoreApp` | AgentCore CLI `--framework LangChain_LangGraph` (Python), or bring your own code with `BedrockAgentCoreApp` |
 | Usage | `result.metrics.accumulated_usage` | `usage_metadata`, callbacks and graph/node traces |
 | Most useful strength | Low ceremony for common agent loop | Explicit, composable orchestration and state |
 | Main operational risk | Implicit loop/context behavior may be less visible to teams | State/checkpoints can grow; more design for graph and middleware behavior |

@@ -24,6 +24,8 @@ Converse and supported integrations expose service-tier options; actual availabi
 
 Retrieve only source passages needed for a specific question. Use `Retrieve`/`RetrieveAndGenerate` with filters and current retrieval settings. The Knowledge Bases query guide documents up to **five chunks** returned by default; `numberOfResults` is a maximum, so set it explicitly and verify current API/agent behavior. The [query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) and [Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html) pages were not re-fetched in this revision, so confirm the default against the current page. AWS's pricing page also lists Knowledge Bases charges per Retrieve call, so every extra retrieval in an agent loop is a billed call, not only extra tokens.
 
+For how the prompt is assembled and grows when an agent searches a Knowledge Base as a tool, see [Prompt building for agentic RAG](./05-agentic-rag-prompt-building.md).
+
 **Effect / measure:** Count passage tokens and retrieval/reranking calls; compare grounded accuracy, recall and citations against a full-source baseline.
 **Trade-offs:** A low result count can miss evidence. Metadata filters must be trustworthy and should enforce tenant access outside the model.
 
