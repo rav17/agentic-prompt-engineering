@@ -1,0 +1,23 @@
+{
+  "_note": "Synthetic labelled questions with scripted rankings for two retrieval settings. Not from a real Knowledge Base.",
+  "relevant": {
+    "hotel limit in London": ["travel.md#hotel", "cities.md"],
+    "premium economy to Tokyo": ["travel.md#flight"],
+    "meal allowance per day": ["meals.md"],
+    "who approves trips over budget": ["approvals.md"]
+  },
+  "settings": {
+    "semantic, 3 results": {
+      "hotel limit in London": ["travel.md#hotel", "meals.md", "travel-2024.md#hotel"],
+      "premium economy to Tokyo": ["cities.md", "travel.md#hotel", "travel.md#flight"],
+      "meal allowance per day": ["meals.md", "travel.md#hotel", "cities.md"],
+      "who approves trips over budget": ["travel.md#hotel", "meals.md", "cities.md"]
+    },
+    "hybrid + reranker, 3 results": {
+      "hotel limit in London": ["travel.md#hotel", "cities.md", "meals.md"],
+      "premium economy to Tokyo": ["travel.md#flight", "cities.md", "travel.md#hotel"],
+      "meal allowance per day": ["meals.md", "travel.md#hotel", "approvals.md"],
+      "who approves trips over budget": ["approvals.md", "travel.md#hotel", "meals.md"]
+    }
+  }
+}

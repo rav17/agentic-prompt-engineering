@@ -246,3 +246,14 @@ Notes on the Price List data:
 | Without a custom template, Bedrock uses a default with generic example questions and answers | doc | Confirmed |
 | Converse content blocks include `searchResult` (listed for some Anthropic models), `guardContent` with qualifiers `grounding_source`, `query`, `guard_content`; `cachePoint` allowed in `system` and `toolConfig.tools` | introspect + `Stubber` | Confirmed |
 | Agentic retrieval request growth: about 247, 324, 378 input tokens over 3 calls; pre-retrieval about 223 | offline scripted run, `tools.tokens` approx. | Scripted, not measured on a model |
+
+## RAG prompt-building best practices (2026-12-14)
+| Fact | Method | Result |
+|---|---|---|
+| Chunking: default about 300 tokens with sentence boundaries; fixed size; hierarchical (child chunks replaced by parents, fewer results than requested); semantic (extra model cost); no chunking | doc (`kb-chunking`) | Confirmed |
+| Parsed tables and figures: a matching chunk can be replaced by the full page or table (up to 10,000 characters), and results can be fewer than `numberOfResults` | doc | Confirmed |
+| `chunkingStrategy` `FIXED_SIZE` (`maxTokens` 1 to 8192, `overlapPercentage` 1 to 99), `HIERARCHICAL` (2 levels), `SEMANTIC` (`bufferSize` 0 to 1, `breakpointPercentileThreshold` 50 to 99), `NONE`; `parsingStrategy` `BEDROCK_FOUNDATION_MODEL` (optional `parsingPrompt`), `BEDROCK_DATA_AUTOMATION`, `SMART_PARSING`, `MULTI_MODAL_EMBEDDINGS`; `contextEnrichmentConfiguration` | introspect, botocore 1.44.23 (`bedrock-agent`) | Confirmed. `SMART_PARSING` and context enrichment are listed in the service model; their behavior was not checked in the docs |
+| Metadata sidecar `<file>.metadata.json`, at most 10 KB, `metadataAttributes`; inclusion and exclusion prefixes; document-level ACLs (`aclEnabled`, fixed after creation) for managed S3 data sources | doc (`kb-managed-ds-s3`) | Confirmed |
+| RAG evaluation jobs: retrieve-only metrics (context relevance, context coverage) and retrieve-and-generate metrics (correctness, completeness, helpfulness, logical coherence, faithfulness, citation precision, citation coverage, harmfulness, stereotyping, refusal) | doc | Confirmed |
+| Models use relevant information at the start or end of a long input more reliably than in the middle | paper (Liu et al., TACL 2024) | Confirmed as a research finding; ordering is a mitigation to test, not a guarantee |
+| Example retrieval scores: recall@3 0.625 vs 1.00, MRR 0.583 vs 1.00 | offline, scripted rankings in `retrieval_cases.json` | Scripted, not measured on a Knowledge Base |

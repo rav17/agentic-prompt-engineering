@@ -9,6 +9,7 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 - [Prompt Management and Optimization](./bedrock/03-prompt-management-and-optimization.md)
 - [Models, RAG and Guardrails](./bedrock/04-models-rag-and-guardrails.md)
 - [Prompt building for agentic RAG with Knowledge Bases](./bedrock/05-agentic-rag-prompt-building.md)
+- [RAG prompt-building best practices: a checklist from documents to answer](./bedrock/06-rag-prompt-best-practices.md)
 
 ## AgentCore
 

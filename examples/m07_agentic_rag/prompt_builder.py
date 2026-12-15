@@ -28,6 +28,7 @@ from typing import Any
 
 from examples.m01_safe_delimiters.safe_delimiters import _default_salt, wrap_untrusted
 from examples.m07_agentic_rag.kb import Evidence, KnowledgeSearch, SearchBudgetExceeded
+from examples.m07_agentic_rag.practices import passage_header
 from tools.tokens import converse_request_tokens
 
 SEARCH_TOOL_NAME = "search_policy_kb"
@@ -75,7 +76,9 @@ def evidence_text(evidence: list[Evidence], salt_factory: Callable[[], str] = _d
     if not evidence:
         body = "No passages matched."
     else:
-        body = "\n\n".join(f"[{i}] ref={e.ref}\n{e.text.strip()}" for i, e in enumerate(evidence, start=1))
+        body = "\n\n".join(
+            f"{passage_header(i, e)}\n{e.text.strip()}" for i, e in enumerate(evidence, start=1)
+        )
     return wrap_untrusted(body, label="search_results", salt_factory=salt_factory).text
 
 

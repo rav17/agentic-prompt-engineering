@@ -1,6 +1,6 @@
 # Prompt building for agentic RAG with Bedrock Knowledge Bases
 
-This lesson explains what the model actually receives, call by call, when an agent answers from an Amazon Bedrock Knowledge Base. Request shapes were introspected from botocore 1.44.23 (`bedrock-agent-runtime`, `bedrock-runtime`) and checked with `Stubber`; Knowledge Base prompt-template behavior was checked against the AWS documentation on 2026-12-14. The runnable example is [`examples/m07_agentic_rag`](../../../examples/m07_agentic_rag/README.md). Nothing here was run against a live Knowledge Base.
+This lesson explains what the model actually receives, call by call, when an agent answers from an Amazon Bedrock Knowledge Base. Request shapes were introspected from botocore 1.44.23 (`bedrock-agent-runtime`, `bedrock-runtime`) and checked with `Stubber`; Knowledge Base prompt-template behavior was checked against the AWS documentation on 2026-12-14. The runnable example is [`examples/m07_agentic_rag`](../../../examples/m07_agentic_rag/README.md). For the full checklist, from document preparation to evaluation, see [RAG prompt-building best practices](./06-rag-prompt-best-practices.md). Nothing here was run against a live Knowledge Base.
 
 ## 1. Why it matters for agents
 

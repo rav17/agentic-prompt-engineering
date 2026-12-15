@@ -118,6 +118,7 @@ See the [AWS service guide index](../07-aws/README.md).
 3. [Prompt Management and Prompt Optimization](../07-aws/bedrock/03-prompt-management-and-optimization.md)
 4. [Models, RAG and Guardrails](../07-aws/bedrock/04-models-rag-and-guardrails.md)
 5. [Prompt building for agentic RAG with Knowledge Bases](../07-aws/bedrock/05-agentic-rag-prompt-building.md) ▶
+6. [RAG prompt-building best practices: a checklist from documents to answer](../07-aws/bedrock/06-rag-prompt-best-practices.md) ▶
 
 **AgentCore Memory**
 1. [Concepts, strategies and retrieval](../07-aws/agentcore-memory/01-memory-fundamentals-and-retrieval.md)
