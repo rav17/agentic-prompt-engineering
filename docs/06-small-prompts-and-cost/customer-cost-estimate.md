@@ -302,7 +302,7 @@ Save this as `conversation_cost.py` in the repository root and run `python conve
 ```python
 from tools.cost_model import bedrock_cost
 
-MODEL = "global.anthropic.claude-sonnet-5-5"
+MODEL = "global.anthropic.claude-sonnet-5-5"  # price lookup key in tools/pricing.yaml, not a deployment setting
 MSG_OVERHEAD = 3  # approx. tokens per assistant message in history; user sizes already include theirs
 
 
@@ -498,6 +498,8 @@ from strands.agent.conversation_manager import SlidingWindowConversationManager
 from strands.hooks import BeforeInvocationEvent, BeforeModelCallEvent, HookProvider, HookRegistry
 from strands.models import BedrockModel
 
+from tools.live import model_id  # PEL_MODEL_ID from your environment or .env
+
 
 class CostCeiling(HookProvider):
     """Stop work that would exceed this conversation's turn, call or input-token budget."""
@@ -539,7 +541,7 @@ def order_status(order_id: str) -> str:
 
 
 agent = Agent(
-    model=BedrockModel(model_id="global.anthropic.claude-sonnet-5-5", max_tokens=300),
+    model=BedrockModel(model_id=model_id(), max_tokens=300),
     system_prompt="You answer order questions.",
     tools=[order_status],
     conversation_manager=SlidingWindowConversationManager(window_size=4),
@@ -589,6 +591,8 @@ from langchain_core.messages.utils import count_tokens_approximately
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
+from tools.live import model_id  # PEL_MODEL_ID from your environment or .env
+
 MAX_MESSAGE_TOKENS = 1500  # approx.; counts messages only, not the system prompt or tool specs
 
 
@@ -609,7 +613,7 @@ def order_status(order_id: str) -> str:
 
 
 agent = create_agent(
-    ChatBedrockConverse(model_id="global.anthropic.claude-sonnet-5-5", max_tokens=300),
+    ChatBedrockConverse(model_id=model_id(), max_tokens=300),
     tools=[order_status],
     system_prompt="You answer order questions.",
     middleware=[

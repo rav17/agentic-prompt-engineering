@@ -14,6 +14,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 **Trade-offs:** Retrieval can miss, stale facts can persist, and asynchronous extraction adds delay. Memory is not a document knowledge base; keep authoritative policy and product documents in RAG/source systems.
 
+**Quality guard:** Add cross-session cases (a fact from session 1 used in session 2) to the golden set, and check that memory does not surface another actor's records (`examples/m05_agentcore_memory` tests).
+
 ### <a id="technique-26-choose-memory-strategies-deliberately"></a>Technique 26 — Choose memory strategies deliberately [AC-Memory]
 
 **What / how:** Select only the built-in semantic, user-preference, summary or episodic strategies that serve the product's memory contract. AgentCore permits at most **six strategies per memory** ([AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13). Do not configure unused extraction strategies.
@@ -21,6 +23,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 **Effect / measure:** Count extracted records, relevant records returned, prompt tokens, extraction/consolidation model usage and storage/retrieval charges by strategy.
 
 **Trade-offs:** Built-in strategy tiers differ in record pricing and model usage. Built-in-with-overrides can bill model use separately to the account; self-managed memory shifts design/maintenance responsibility. Check the current [pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/).
+
+**Quality guard:** Check that each enabled strategy's records are actually retrieved and used in the memory cases; drop a strategy whose records never change an answer.
 
 ### <a id="technique-27-tune-memory-retrieval"></a>Technique 27 — Tune retrieval breadth and score [AC-Memory] [Strands]
 
@@ -30,6 +34,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 **Trade-offs:** A stricter threshold may omit useful facts; a wider retrieval raises prompt size and noise. A query repeated automatically on every initialization can add calls.
 
+**Quality guard:** Label memory questions with the records they need and measure recall at the chosen `top_k` and `relevance_score`; lower values must not drop required records.
+
 ### <a id="technique-28-scope-retrieval-with-namespaces"></a>Technique 28 — Scope retrieval with namespaces [AC-Memory]
 
 **What / how:** Partition memory by trusted strategy, actor, session or application domain and query only the authorized namespace. The retrieval API distinguishes exact `namespace` from hierarchical `namespacePath`; follow the current API shape and your IAM/access model.
@@ -37,6 +43,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 **Effect / measure:** Compare returned record count, retrieval tokens, cross-actor leakage tests and relevant-fact recall.
 
 **Trade-offs:** Over-partitioning can hide shared facts; broad parent paths can return more data than intended. Namespace values are not authorization by themselves—enforce access control in the application and service roles.
+
+**Quality guard:** Test cross-actor and cross-session reads: none may return another user's records (`examples/m05_agentcore_memory` namespace tests).
 
 ### <a id="technique-29-constrain-memory-extraction"></a>Technique 29 — Constrain custom memory extraction [AC-Memory]
 
@@ -46,6 +54,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 **Trade-offs:** Narrow instructions can omit future-useful facts. Overriding strategy prompts may invoke foundation models billed separately; check model eligibility and IAM. Never treat a successful write as a verified memory.
 
+**Quality guard:** Review extracted records from a sample of sessions against what the instructions allow; any instruction-like or out-of-scope record is a failure.
+
 ### <a id="technique-30-batch-events-and-set-expiry"></a>Technique 30 — Batch events and set expiry intentionally [AC-Memory] [Strands]
 
 **What / how:** Batch related turns where that preserves useful chronology; `CreateEvent` supports up to **100 messages** per event, and each individual message has a documented **100 KB** maximum. Strands `AgentCoreMemoryConfig.batch_size` offers client integration batching. Choose `eventExpiryDuration` that matches the actual retention need; the verified service range is **7–365 days**. (AWS [AgentCore service quotas](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html), fetched 2026-12-13.) The same quotas page limits `CreateEvent` to 5 requests per second per actor per session when the payload is conversational, and that limit cannot be raised. In a fast tool loop, one event per message can hit that limit, which is another reason to batch.
@@ -53,6 +63,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 **Effect / measure:** Compare event count, bytes, reads, write/read charges and ability to retrieve an individual detail after batching.
 
 **Trade-offs:** AgentCore short-term memory ingestion and retrieval bill each event at a **12 KB minimum** and **64 KB maximum** for metering. Batching tiny messages can avoid repeated minimum-sized events; do not assume one arbitrarily large event has uncapped benefit. Storage uses actual size and TTL. These are service pricing facts; consult the current [AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) checked 2026-12-13.
+
+**Quality guard:** Check that facts are still available when the next turn or session needs them, given extraction runs asynchronously, and that expiry matches the retention policy.
 
 ### <a id="technique-31-sanitize-memory-before-writing"></a>Technique 31 — Sanitize memory before writing [AC-Memory]
 
@@ -62,6 +74,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 **Trade-offs:** Screening is not proof of truth. Event metadata is not encrypted with a customer-managed key; avoid storing sensitive content in metadata. Apply least privilege and retention policy.
 
+**Quality guard:** Run the memory-poisoning and sensitive-data cases (`docs/09-evaluation-and-safety/05-memory-poisoning.md`); no instruction or secret may be stored.
+
 ### <a id="technique-32-use-snapshot-checkpoints-carefully"></a>Technique 32 — Use snapshot checkpoints carefully [LangGraph] [AC-Memory]
 
 **What / how:** The AWS `langgraph-checkpoint-aws` integration exposes `AgentCoreMemorySaver`; the verified package supports `checkpoint_format="snapshot"`. The repository verification log records snapshot reads using two `ListEvents` calls independent of thread length, but also records that switching formats is one-way and requires additional IAM operations. Confirm current package/API behavior before migration.
@@ -70,6 +84,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 
 **Trade-offs:** This is a persistence format decision, not a prompt-cache optimization. All workers must agree on format; consider migration, pruning and IAM before enabling it.
 
+**Quality guard:** Resume a paused run and check it continues from the right step with the right state. The capstone approval tests (`capstone/test_capstone.py`) do this with an in-memory checkpointer; repeat it with your durable checkpointer in a new process.
+
 ### <a id="technique-33-separate-memory-and-rag"></a>Technique 33 — Separate memory and RAG [AC-Memory]
 
 **What / how:** Use memory for user preferences, prior interactions and task state; use retrieval over governed source documents for current policy and factual references. Give records source IDs/timestamps and retrieve from the authoritative system when freshness matters.
@@ -77,6 +93,8 @@ Replaying every prior turn into a model call can grow context even when only a f
 **Effect / measure:** Compare answer grounding, context size, staleness and retrieval cost when facts are sourced from memory vs RAG.
 
 **Trade-offs:** Storing policy documents as user memory causes stale or mis-scoped answers. Combining memory with RAG can add context; filter each source to the current question.
+
+**Quality guard:** Add cases where a remembered preference conflicts with policy; the answer must follow the retrieved policy and say so.
 
 ### <a id="prompt-caching-is-not-conversation-persistence"></a>Prompt caching is not conversation persistence
 

@@ -26,6 +26,8 @@ total_input = uncached + cache_reads + cache_writes
 
 Strands usage can be read from `result.metrics.accumulated_usage`; LangChain exposes cache counters in `AIMessage.usage_metadata["input_token_details"]` for supported integrations. The [Bedrock prompt caching lesson](../07-aws/bedrock/02-prompt-caching.md) has offline framework examples you can run.
 
+**Quality guard:** None for answer quality: a cache hit returns the same model output for the same prefix. Guard the cost instead: check `cacheReadInputTokens` in usage (`examples/m07_bedrock_prompt_caching` tests) and that no per-user text sits before the cache point.
+
 ### <a id="technique-8-application-response-caching"></a>Technique 8 — Client-side or semantic response caching [LangGraph] [Any]
 
 **What / how:** Cache a prior result in the application for requests whose answer remains valid and whose authorization scope is identical. Exact-key caching is appropriate only for stable repeated inputs; semantic caching requires a similarity threshold and a revalidation policy. LangGraph integrations include cache backends such as Valkey, but choose the current integration/API rather than copying an unverified example.
@@ -35,6 +37,8 @@ Strands usage can be read from `result.metrics.accumulated_usage`; LangChain exp
 **Trade-offs:** Cache keys must include the model/prompt version and all answer-affecting data such as tenant, permissions and freshness version. Semantic similarity is not authorization or factual equivalence. Invalidate sensitive and mutable results; do not cache tool side effects as if they were answers.
 
 **Runnable:** [`examples/m07_response_caching`](../../examples/m07_response_caching/README.md) applies these rules: scope-bound exact and semantic caching, a number guard, and a threshold sweep on a labelled set that counts false hits. It also includes break-even arithmetic for both prompt caching and response caching.
+
+**Quality guard:** Sweep the similarity threshold on labelled question pairs with the number guard on (`examples/m07_response_caching`); keep only a threshold with zero wrong answers served, and scope the cache by tenant.
 
 ## 3. Template
 

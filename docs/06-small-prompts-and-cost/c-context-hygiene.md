@@ -13,12 +13,16 @@ Keep the system prompt and only the turns needed for the current task. Strands h
 **Effect / measure:** Compare history tokens and task success, unresolved references, tool-call integrity and latency.
 **Trade-off:** A trimmed message can contain the only constraint or identifier needed later. Verify framework version and persistence semantics.
 
+**Quality guard:** Add multi-turn cases that depend on an early turn to the golden set; trimming must not break them. `examples/m05_framework_memory` tests show what each framework keeps.
+
 ### <a id="technique-10-summarize-old-turns"></a>Technique 10 — Summarize old turns with task-aware retention [Strands] [LangGraph] [AC-Runtime]
 
 Summarize older turns with a task-specific instruction; retain open actions, decisions, entity IDs, constraints and provenance required by future steps. Strands `context_manager="auto"` is the current path; the deprecated `SummarizingConversationManager` should not be copied as the default. LangChain supports `SummarizationMiddleware`; managed AgentCore Harness has configurable truncation.
 
 **Effect / measure:** Count summary plus retained context and compare it with the original history. Score fact retention, contradiction handling and continuation success.
 **Trade-off:** Summary generation adds inference and can silently omit facts. Include the summarizer's model usage and retries in the total.
+
+**Quality guard:** Check that the summary keeps the facts later turns need (IDs, decisions, constraints) with `examples/m05_compaction` tests, then re-run the multi-turn cases.
 
 ### <a id="technique-11-offload-or-clear-tool-results"></a>Technique 11 — Offload or clear tool results [Strands] [LangGraph] [AC-Runtime]
 
@@ -27,12 +31,16 @@ Store large results in a retrievable context/archive and keep a short preview pl
 **Effect / measure:** Compare subsequent request tokens and any retrieval calls; test whether the agent can fetch exact omitted details on demand.
 **Trade-off:** Handles can expire or become inaccessible; previews can omit essential evidence. Treat tool-result content as untrusted input.
 
+**Quality guard:** Verify the agent can still fetch a cleared result when it needs it, and that the final answer keeps its numbers (`examples/m04_tool_results` tests plus a trajectory check in `examples/m09_evaluation/trajectory_eval.py`).
+
 ### <a id="technique-12-minimize-and-select-tools"></a>Technique 12 — Minimize and selectively load tools [AC-Runtime] [LangGraph] [Strands]
 
 Every tool schema sent to the model consumes input context even when that tool is not called. Restrict a Harness tool set with `allowedTools`, discover tools through AgentCore Gateway semantic search, or use supported framework tool-selection middleware. Keep schemas concise but include disambiguating behavior, arguments, side effects and error meaning.
 
 **Effect / measure:** Count schema tokens per call; compare tool-selection accuracy, discovery calls and unsuccessful calls.
 **Trade-off:** Too few or vague tools lead to wrong actions or repeated search. Never omit a required safety/authorization tool for token reduction.
+
+**Quality guard:** Run a trajectory evaluation (`examples/m09_evaluation/trajectory_eval.py`): every case must still reach its required tools, and no case may need a tool that was removed.
 
 ### <a id="technique-13-isolate-subtasks-with-subagents"></a>Technique 13 — Isolate subtasks with agents [Strands] [LangGraph]
 
@@ -41,12 +49,16 @@ Delegate a bounded task to a worker with only the required tools and context; re
 **Effect / measure:** Count worker input/output, handoffs, summaries and parent context across the complete flow.
 **Trade-off:** Extra model calls, duplicated context and lossy summaries can make an isolated design more expensive or less accurate. Shared-context handoffs (such as Strands Swarm) can grow the prompt.
 
+**Quality guard:** Compare single- and multi-agent runs on the same cases (`examples/m04_multi_agent/single_vs_multi.py`); keep sub-agents only if quality holds and total tokens fall.
+
 ### <a id="technique-14-retrieve-do-not-stuff"></a>Technique 14 — Retrieve, do not stuff (RAG) [Bedrock]
 
 Use Knowledge Bases or another authorized retriever to select passages relevant to the question; apply metadata filters, retrieval-count settings and reranking only when evaluations support them. Bedrock's Knowledge Bases query guide documents that up to five chunks are returned by default; `numberOfResults` is an explicit maximum for the Retrieve API. Set it explicitly and verify current operation settings. (AWS [query configuration](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html) and [Retrieve API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_Retrieve.html), checked 2026-12-13.) Put source material in a clearly delimited section and the question after it when the chosen model benefits from that layout.
 
 **Effect / measure:** Compare retrieved token count and search/rerank cost with the full-source baseline; evaluate retrieval recall and answer grounding.
 **Trade-off:** Smaller retrieval sets can miss supporting evidence. Chunk size, filters and reranking affect recall, latency and cost.
+
+**Quality guard:** Measure retrieval recall@k on labelled questions (`examples/m07_agentic_rag/practices.py`) and check citations against retrieved refs; a smaller prompt that misses evidence is a regression.
 
 ### <a id="technique-15-compact-into-structured-notes"></a>Technique 15 — Compact into structured notes [Any]
 
@@ -55,12 +67,16 @@ When a task spans many steps, write a small external note containing decisions, 
 **Effect / measure:** Compare note-plus-current-context against retained history; score whether every later step can recover required facts.
 **Trade-off:** Compaction can lose caveats, chronology or provenance. Use explicit field names and preserve links to source records.
 
+**Quality guard:** Check that the notes keep every fact a later step uses (`examples/m05_compaction` tests), then re-run the long-task cases.
+
 ### <a id="technique-16-apply-guardrails-to-the-needed-text"></a>Technique 16 — Apply Guardrails to the needed text [Bedrock] [Strands] [LangGraph]
 
 Choose the screening scope intentionally. Strands supports `guardrail_latest_message`; LangChain `ChatBedrockConverse` supports `guard_last_turn_only=True`. These options are appropriate only if earlier context is already trusted or separately screened; they are not a substitute for checking untrusted retrieved content and tool results. The exact Guardrails pricing unit/rate is not asserted here; the [pricing page](https://aws.amazon.com/bedrock/pricing/) and open question Q7 remain authoritative.
 
 **Effect / measure:** Compare screened text units and total charges using current pricing; evaluate attacks, leakage and false positives on the exact text that the model sees.
 **Trade-off:** Screening only the latest user turn can miss an attack embedded in history, tool output or retrieved documents. Guardrail scope must match the threat model.
+
+**Quality guard:** Run the injection and sensitive-data cases (`examples/m06_security/injection_corpus.py`) after narrowing the screened text; none may pass that was blocked before.
 
 ### Original example
 

@@ -2,6 +2,8 @@
 
 Use the effect as a hypothesis to test, not a guarantee. A count of fewer prompt tokens does not by itself establish lower total cost: cache writes, retrieval, summaries, model calls, memory events and Runtime duration may change too. Measures below are intentionally operational: compare the named usage fields or tool outputs against a baseline and keep the change only if quality is non-inferior on the same golden set.
 
+Each technique ends with a **Quality guard:** the check to run before you keep the change, and the repository tool or test that runs it. Where a technique cannot change the model's output (for example service tiers or cost tags), the guard says so and names what to check instead. `tests/test_playbook.py` fails if a technique loses its guard.
+
 ## Where to start
 
 You do not need all 38. Work in this order and stop when the bill is where you want it.

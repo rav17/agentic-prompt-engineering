@@ -13,12 +13,16 @@ Ask for the minimum useful response, name required fields and state when to omit
 **Effect / measure:** Compare output token usage, completeness, parse success and retries.
 **Trade-offs:** Tight formats can hide caveats, uncertainty or explanations needed by a human. Define a place for errors and unknowns.
 
+**Quality guard:** Validate every output against the expected shape (`examples/m01_output_validation`) and score completeness on the golden set; a short answer that drops required fields fails.
+
 ### <a id="technique-22-set-a-realistic-output-cap"></a>Technique 22 — Set a realistic output cap [Bedrock]
 
 Set `maxTokens` based on a measured distribution and valid response size. On Bedrock, request quotas can account for input plus configured maximum output; model-specific quota rules vary. A high cap is not itself a charge for the entire reserved amount, but can affect capacity/quota and throughput behavior. Read current quota docs for the model/Region.
 
 **Effect / measure:** Compare actual output length, truncated/incomplete responses, quota errors and latency against the former cap.
 **Trade-offs:** A cap that is too low causes retries or drops structured fields; a cap that is too high can reserve unnecessary quota.
+
+**Quality guard:** Count `max_tokens` stop reasons in the eval run; any truncated answer is a failure, so raise the cap until none occur on the golden set.
 
 ### <a id="technique-23-use-thinking-modes-selectively"></a>Technique 23 — Use extended or adaptive thinking selectively [Bedrock]
 
@@ -27,12 +31,16 @@ Use extended reasoning only for steps where evals show a benefit. On Claude mode
 **Effect / measure:** Compare total output/thinking usage, task accuracy, latency and tool decisions, separated by task class.
 **Trade-offs:** Disabling thinking for complex decisions can harm quality; enabling it for simple extraction adds cost without demonstrated value.
 
+**Quality guard:** Run the hard reasoning cases with and without thinking; disable it only where the pass rate does not drop.
+
 ### <a id="technique-24-use-structured-output"></a>Technique 24 — Use structured output [Bedrock] [Strands]
 
 Use Bedrock native structured output where the model/API supports it, or framework-validated schemas. Strands supports `structured_output_model`; LangChain agent APIs support structured response strategies. Count schema overhead and validate the returned object before acting.
 
 **Effect / measure:** Compare output tokens plus invalid-output retries and downstream parse failures.
 **Trade-offs:** Schemas consume prompt/configuration capacity and may constrain expressive responses. A syntactically valid object can still contain unsafe or incorrect values.
+
+**Quality guard:** Validate with the Pydantic schema and count retries (`examples/m04_structured_output/validate_retry.py`); keep the schema only if valid-output rate and field accuracy hold.
 
 ### Original example
 

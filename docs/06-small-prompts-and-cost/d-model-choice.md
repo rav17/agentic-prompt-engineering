@@ -14,6 +14,8 @@ An agent often performs mixed work: routing, extraction, tool selection, summari
 
 **Trade-offs:** A fast/low-cost model may need more tokens, calls or human correction. Do not route high-impact decisions to a weak model solely on token pricing. Candidate IDs and availability change; check `docs/reference/models.md`.
 
+**Quality guard:** Run the golden set with `evals/run_evals.py --min-pass-rate` on both models with the same prompt; switch only if the smaller model passes at the required rate, including tool-use cases.
+
 ### <a id="technique-18-route-to-an-appropriate-model"></a>Technique 18 — Route to an appropriate model [Bedrock]
 
 **What / how:** Use a lightweight classifier, explicit rules or a supported Bedrock Intelligent Prompt Routing configuration to send a request to an eligible model for its difficulty. Keep route criteria small, deterministic where feasible and visible in traces.
@@ -21,6 +23,8 @@ An agent often performs mixed work: routing, extraction, tool selection, summari
 **Effect / measure:** Compare router overhead plus downstream model usage against the single-model baseline. Track misroutes, fallback frequency, latency and quality by task class. Do not repeat unverified vendor savings claims.
 
 **Trade-offs:** AWS's page says Intelligent Prompt Routing routes between models within the same model family. When I fetched it on 2026-12-13 it listed Amazon Nova Lite and Pro and three Meta Llama models as supported, and Claude models were not in the table. An agent built on Claude therefore needs its own router, using rules or a small classifier. The same page says the router is optimized only for English prompts, cannot adjust to your application's own performance data, and may not route optimally for specialized use cases. The support list changes, so check it before you rely on it ([Q6](../reference/open-questions.md#not-verified-in-research)). An incorrect route can increase total cost or reduce quality.
+
+**Quality guard:** Label routing cases by expected model and check the router's choices (`examples/m03_router` tests); misrouted hard cases count as failures.
 
 ### <a id="technique-19-service-tiers-and-batch"></a>Technique 19 — Service tiers and batch [Bedrock]
 
@@ -30,6 +34,8 @@ An agent often performs mixed work: routing, extraction, tool selection, summari
 
 **Trade-offs:** A tier's price or latency promise may not apply to every model/Region. Interactive agent turns generally cannot be replaced with delayed batch work. Recheck current pricing and service documentation; this page quotes no discount.
 
+**Quality guard:** None for answer quality: the tier changes latency and price, not the model. Guard latency instead: check that the tier meets the response-time target for user-facing traffic.
+
 ### <a id="technique-20-distillation-and-provisioned-throughput"></a>Technique 20 — Consider distillation or provisioned throughput later [Bedrock]
 
 **What / how:** Treat model distillation and provisioned throughput as later-stage architecture choices after prompt/context waste has been measured. Distillation requires a representative task set and a quality/safety evaluation; provisioned capacity requires workload and utilization analysis.
@@ -37,6 +43,8 @@ An agent often performs mixed work: routing, extraction, tool selection, summari
 **Effect / measure:** Model a full deployment period from current AWS rates and traffic; include idle/unused capacity, training or optimization work, operational burden, quality and rollback.
 
 **Trade-offs:** These are not prompt-shortening techniques. They can add fixed commitments, operational work or quality regressions. Use current service terms rather than extrapolating from a short sample.
+
+**Quality guard:** A distilled model is a new model: run the golden set with `evals/run_evals.py --min-pass-rate` and the safety cases before switching. Provisioned throughput changes capacity, not output, so it needs a utilization check, not a quality one.
 
 ## 3. Template
 

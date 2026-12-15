@@ -14,6 +14,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 
 **Trade-offs:** Over-compression can hide precedence, safety requirements or edge cases. Add a rule only for an observed failure and keep it if it fixes that failure without regressions.
 
+**Quality guard:** Keep the shorter instructions only if the golden set with `evals/run_evals.py --min-pass-rate` passes at the old rate and `tools/prompt_lint.py` reports no new warnings.
+
 ### <a id="technique-2-instructions-or-few-shot-examples"></a>Technique 2 — Instructions or few-shot examples [Any]
 
 **What / how:** Compare a concise rule with a small, diverse set of original examples. Keep examples when they demonstrate a pattern that is hard to state; drop them when a short rule performs as well. Choose whichever representation is shorter and equally accurate for the target task.
@@ -21,6 +23,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 **Effect / measurement:** Measure full prompt tokens, not characters, and score held-out edge cases. Claude prompting guidance recommends diverse examples but that is vendor guidance, not a measured saving for this library. Record model-specific results rather than assuming a preferred format transfers.
 
 **Trade-offs:** Examples can anchor behavior too narrowly or leak labels into output. Instructions can be ambiguous and lengthy. Avoid turning a handful of examples into an exhaustive catalog.
+
+**Quality guard:** Run the zero/one/few-shot comparison (`examples/m03_shot_count`) on held-out edge cases; keep the shorter form only if its pass rate is at least the longer one's.
 
 ### <a id="technique-3-reference-by-id-and-retrieve-just-in-time"></a>Technique 3 — Reference by ID and retrieve just in time [Any]
 
@@ -30,6 +34,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 
 **Trade-offs:** An ID alone is not useful unless the agent can resolve it. Retrieval can miss, return stale data or add another call. Enforce authorization in the retrieval layer; never let a model-supplied ID bypass access control.
 
+**Quality guard:** Check that every fact the answer needs is still retrieved (`examples/m05_jit_retrieval` tests) and that an ID for another caller's record is refused.
+
 ### <a id="technique-4-remove-filler-and-duplicate-context"></a>Technique 4 — Remove filler and duplicate context [Bedrock]
 
 **What / how:** Remove repeated task statements, politeness filler and pasted data that is already available through a trusted application variable or retrieval path. Use versioned Prompt Management variables for values that change between invocations; keep stable instructions and changing values conceptually separate.
@@ -37,6 +43,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 **Effect / measurement:** Compare CountTokens or the local **approx.** ledger before and after; verify placeholder resolution and task output. A template variable is not inherently cheaper if its value is still sent in full.
 
 **Trade-offs:** Do not remove context needed to interpret a value. Prompt Management stores/version-controls reusable prompts but does not make variable content free. Source: [Prompt management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html), not re-fetched in this revision.
+
+**Quality guard:** Compare the token ledger before and after (`tools/token_budget.py`) and re-run the golden set with `evals/run_evals.py --min-pass-rate`; a lower count with a lower pass rate is a regression.
 
 ### <a id="technique-5-bedrock-prompt-optimization"></a>Technique 5 — Bedrock Prompt Optimization [Bedrock]
 
@@ -46,6 +54,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 
 **Trade-offs:** The output may change intent, add verbosity or omit safety requirements. Support varies by model and Region: the eligibility table on the AWS page lists specific model IDs, and many have no single-Region support, so read the current table rather than assuming broad availability.
 
+**Quality guard:** Treat the optimized prompt as a new variant: A/B it against the current prompt (`examples/m09_evaluation/ab_runner.py`) on the golden set with `evals/run_evals.py --min-pass-rate`, and adopt it only if quality holds.
+
 ### <a id="technique-6-use-emphasis-proportionately"></a>Technique 6 — Use emphasis proportionately [Any]
 
 **What / how:** Reserve capitalized emphasis for truly hard constraints. State the reason and expected action in ordinary language. Avoid duplicating an instruction in a policy, tool description and user message unless the different contexts require it.
@@ -53,6 +63,8 @@ Agent instructions and tool policies are often sent repeatedly, so duplicated or
 **Effect / measurement:** Measure unnecessary tool calls, refusal/over-trigger rates and eval pass rate, along with prompt tokens. The expected effect is fewer accidental activations or conflicts, not a guaranteed reduction in token count.
 
 **Trade-offs:** Do not soften a genuine safety or authorization boundary. AWS Nova guidance and Anthropic model guidance differ on emphasis; follow the chosen model family's current prompt guide and verify behavior.
+
+**Quality guard:** Keep the safety and precedence cases in the golden set; removing emphasis must not lower their pass rate. `tools/prompt_lint.py` flags shouting and stacked emphasis.
 
 ### Original example
 

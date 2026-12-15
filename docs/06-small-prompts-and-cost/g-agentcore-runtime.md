@@ -14,6 +14,8 @@ An agent session can spend wall-clock time waiting for model and tool responses 
 
 **Trade-offs:** Runtime telemetry explains activity but is not a billing report. System overhead, code storage, data transfer and other invoked services may add charges. Do not use wall-clock time as CPU time.
 
+**Quality guard:** None for answer quality: profiling observes without changing behavior. Check only that tracing does not log personal data.
+
 ### <a id="technique-35-bound-runtime-session-lifetime"></a>Technique 35 — Bound Runtime session lifetime [AC-Runtime]
 
 **What / how:** Configure `idleRuntimeSessionTimeout` and `maxLifetime` for the expected session pattern; call `stop_runtime_session` when the work is actually done. For microVM Runtime, defaults are **900 seconds** idle and **28,800 seconds** maximum lifetime; valid values are **60–28,800 seconds**, with idle timeout no greater than max lifetime. Instances compute supports a longer **60–1,209,600-second** range, subject to the capacity-provider lifetime. (AWS [Runtime lifecycle settings](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-lifecycle-settings.html) and [StopRuntimeSession](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_StopRuntimeSession.html), checked 2026-12-13.)
@@ -21,6 +23,8 @@ An agent session can spend wall-clock time waiting for model and tool responses 
 **Effect / measure:** Compare billed memory seconds, cold-start rate and abandoned sessions before/after a setting change.
 
 **Trade-offs:** Shorter idle windows may release resources sooner but cause more cold starts. Runtime session state is ephemeral; persist durable user/workflow state in AgentCore Memory or another store first.
+
+**Quality guard:** Test a user who returns after the idle timeout: context must come back from durable memory, and pending approvals from their store.
 
 ### <a id="technique-36-bound-agent-work"></a>Technique 36 — Bound agent work [AC-Runtime]
 
@@ -30,6 +34,8 @@ An agent session can spend wall-clock time waiting for model and tool responses 
 
 **Trade-offs:** A timeout or iteration cap can halt a valid long task; a retry loop can undo the control. Return a clear partial-state result and make retries bounded/idempotent.
 
+**Quality guard:** Count runs that hit a limit in the eval set; a limit that stops correct work on normal cases is too tight. Stopped runs must return the defined fallback message.
+
 ### <a id="technique-37-keep-runtime-configuration-lean"></a>Technique 37 — Keep Runtime configuration lean [AC-Runtime]
 
 **What / how:** Keep deployment environment variables for small configuration values, not full prompts or large tool schemas. The verified Runtime configuration limit is **4 KB total** for environment variables; store prompts in versioned files or an appropriate prompt service and load by stable identifier.
@@ -38,6 +44,8 @@ An agent session can spend wall-clock time waiting for model and tool responses 
 
 **Trade-offs:** Loading prompts remotely can add availability, latency, IAM and versioning requirements. A file packaged into the artifact has its own update/release lifecycle.
 
+**Quality guard:** Re-run the smoke and golden cases on the slimmer deployment; a removed dependency must not break any tool.
+
 ### <a id="technique-38-observe-and-allocate-costs"></a>Technique 38 — Observe and allocate costs [AC-Runtime] [Bedrock]
 
 **What / how:** Emit model token usage, tool/retrieval counts, durations and stage identifiers; use AgentCore Observability/CloudWatch traces and logs to explain flow behavior. Use application inference profiles and resource tags where supported, AWS Budgets and Cost Anomaly Detection for alerts, and Cost Explorer/CUR for billing attribution. AgentCore Recommendations can propose prompt/tool-description changes from traces; treat these as candidates for review and evaluation.
@@ -45,6 +53,8 @@ An agent session can spend wall-clock time waiting for model and tool responses 
 **Effect / measure:** Track cost per completed task, per stage, per tenant/team where attribution allows, and correlate changes with quality, latency and error rates.
 
 **Trade-offs:** Telemetry can contain sensitive data and has its own ingestion/storage/query cost. Observability is not a billing report. Tag resources at creation when required; later tag edits may not propagate to already-created managed resources.
+
+**Quality guard:** None for answer quality: tagging and dashboards observe cost without changing behavior. Check that cost tags and per-tenant attribution are present in the metrics.
 
 ### Original example
 
