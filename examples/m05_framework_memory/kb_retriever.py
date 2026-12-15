@@ -33,11 +33,14 @@ class KnowledgeBaseRetriever:
 
 
 def live_client():
-    """A real ``bedrock-agent-runtime`` client. Refuses to build one unless ``PEL_LIVE=1``."""
-    from tools.live import is_live, region
+    """A metered ``bedrock-agent-runtime`` client. Refuses to build one unless ``PEL_LIVE=1``.
+
+    Each Retrieve call counts toward ``PEL_LIVE_MAX_CALLS``; it is billed per call but has no price in the
+    snapshot, so it is recorded at 0 USD.
+    """
+    from tools.live import is_live
+    from tools.live_budget import live_session
 
     if not is_live():
         raise RuntimeError("live AWS calls need PEL_LIVE=1")
-    import boto3
-
-    return boto3.client("bedrock-agent-runtime", region_name=region())
+    return live_session().client("bedrock-agent-runtime")

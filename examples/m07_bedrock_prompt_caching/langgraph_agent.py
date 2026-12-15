@@ -6,7 +6,8 @@ import json
 from typing import Any
 
 from examples.m07_bedrock_prompt_caching.common import QUESTIONS, SYSTEM_PROMPT
-from tools.live import is_live, load_env, model_id
+from tools.live import is_live, load_env, model_id, region
+from tools.live_budget import live_meter, live_session
 from tools.mocks import FakeBedrockRuntime, langchain_bedrock_chat
 
 
@@ -21,7 +22,13 @@ def run(fake: FakeBedrockRuntime | None = None) -> dict[str, Any]:
     if fake is not None:
         model = langchain_bedrock_chat(fake, model_id())
     else:
-        model = ChatBedrockConverse(model_id=model_id())
+        session = live_session()  # metered: every Converse call counts against the limits
+        model = ChatBedrockConverse(
+            model_id=model_id(),
+            region_name=region(),
+            client=session.client("bedrock-runtime"),
+            bedrock_client=session.client("bedrock"),
+        )
     agent = create_agent(
         model,
         system_prompt=SYSTEM_PROMPT,
@@ -36,7 +43,7 @@ def run(fake: FakeBedrockRuntime | None = None) -> dict[str, Any]:
     return {
         "mode": "offline mock" if fake else "live",
         "answers": [str(result["messages"][-1].content) for result in results],
-        "usage": usage if fake else "Inspect Bedrock response usage or CloudWatch traces.",
+        "usage": usage if fake else live_meter().summary(),
     }
 
 

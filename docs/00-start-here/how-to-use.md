@@ -77,6 +77,8 @@ Offline evals replay scripted responses and verify the evaluation harness, not m
 ## Live AWS mode
 Live mode is intentionally opt-in. Copy `.env.example` to `.env`, choose a model available in your Region, configure an AWS profile or SSO, then set `PEL_LIVE=1`. Read each example's notes first. The Bedrock examples invoke inference and can incur charges. CountTokens does not incur charges but still requires AWS credentials and IAM permission. No resource-creating example should run without separate approval and a cleanup plan.
 
+Every live client in the repository comes from one metered session (`tools/live_budget.py`), so a run stops before the call that would pass `PEL_LIVE_CAP_USD` (default 1.00, estimated from the price snapshot) or `PEL_LIVE_MAX_CALLS` (default 200). This covers the framework examples, the prompt-caching agents, `evals/run_evals.py --live`, `evals/live_validation.py`, the Knowledge Base retriever and the AgentCore clients. Knowledge Base and AgentCore calls count toward the call limit but have no price in the snapshot, so they are recorded at 0 USD. Streaming calls are refused because their usage cannot be metered. The estimate is not your bill: also set an AWS Budgets alert on the account.
+
 Do not commit `.env` or credentials. Prefer least-privilege IAM and a sandbox account with budgets and alerts.
 
 ## Measuring prompts

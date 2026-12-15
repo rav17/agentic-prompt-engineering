@@ -131,14 +131,16 @@ def local_trajectory_match(
 
 
 def live_client():
-    """A real ``bedrock-agentcore`` client. Refuses to build one unless ``PEL_LIVE=1``."""
-    from tools.live import is_live, region
+    """A metered ``bedrock-agentcore`` client. Refuses to build one unless ``PEL_LIVE=1``.
+
+    Calls count toward ``PEL_LIVE_MAX_CALLS``; they have no price in the snapshot (recorded at 0 USD).
+    """
+    from tools.live import is_live
+    from tools.live_budget import live_session
 
     if not is_live():
         raise RuntimeError("live AWS calls need PEL_LIVE=1")
-    import boto3
-
-    return boto3.client("bedrock-agentcore", region_name=region())
+    return live_session().client("bedrock-agentcore")
 
 
 def main() -> None:

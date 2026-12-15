@@ -11,36 +11,11 @@ installed, so all live calls count against one spending and call limit (``PEL_LI
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from tools.live import is_live, model_id, region
-from tools.live_budget import LiveMeter
+from tools.live_budget import live_meter, live_session  # noqa: F401  (re-exported for callers)
 from tools.mocks import FakeBedrockRuntime, langchain_bedrock_chat, strands_bedrock_model
-
-_LIVE: dict[str, Any] = {}
-
-
-def live_meter() -> LiveMeter:
-    """The process-wide meter for live calls (created on first use)."""
-    if "meter" not in _LIVE:
-        _LIVE["meter"] = LiveMeter(
-            cap_usd=float(os.environ.get("PEL_LIVE_CAP_USD", "1.00")),
-            max_calls=int(os.environ.get("PEL_LIVE_MAX_CALLS", "200")),
-        )
-    return _LIVE["meter"]
-
-
-def live_session():
-    """One metered boto3 session for every live client. Refuses to exist unless ``PEL_LIVE=1``."""
-    if not is_live():
-        raise RuntimeError("live AWS calls need PEL_LIVE=1")
-    if "session" not in _LIVE:
-        import boto3
-
-        session = boto3.Session(profile_name=os.environ.get("AWS_PROFILE") or None, region_name=region())
-        _LIVE["session"] = live_meter().install(session)
-    return _LIVE["session"]
 
 
 def mode(fake: FakeBedrockRuntime | None) -> str:

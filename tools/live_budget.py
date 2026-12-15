@@ -14,11 +14,16 @@ the snapshot, not your bill; models without a snapshot price (embeddings) are co
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import dataclass, field
 from typing import Any
 
 from tools.cost_model import bedrock_cost
+
+# Services whose calls are billed per call but have no price in the snapshot: they count toward the call
+# limit (and stop at it), and are recorded at 0 USD. Knowledge Base Retrieve, AgentCore Memory/Evaluations.
+COUNTED_SERVICES = ("bedrock-agent-runtime", "bedrock-agentcore")
 
 
 class BudgetExceeded(RuntimeError):
@@ -85,6 +90,21 @@ class LiveMeter:
         events.register("before-parameter-build.bedrock-runtime", guard)
         events.register("after-call.bedrock-runtime.Converse", after_converse)
         events.register("after-call.bedrock-runtime.InvokeModel", after_invoke)
+
+        for service in COUNTED_SERVICES:
+
+            def counted_guard(
+                params: dict[str, Any], model: Any, context: dict[str, Any], _s=service, **_: Any
+            ):
+                self.check(model.name)
+                context["pel_model_id"] = _s
+
+            def counted_after(parsed: dict[str, Any], model: Any, _s=service, **kwargs: Any) -> None:
+                if "Error" not in parsed:
+                    self.record(model.name, _s, {})
+
+            events.register(f"before-parameter-build.{service}", counted_guard)
+            events.register(f"after-call.{service}", counted_after)
         return session
 
     def summary(self) -> dict[str, Any]:
@@ -102,3 +122,39 @@ class LiveMeter:
             "cap_usd": self.cap_usd,
             "by_model": by_model,
         }
+
+
+# --- One metered session per process --------------------------------------------------------------------
+# Every live client in the repository comes from ``live_session()``, so one limit covers the whole run,
+# whichever example, framework or tool makes the call.
+
+_LIVE: dict[str, Any] = {}
+
+
+def live_meter() -> LiveMeter:
+    """The process-wide meter (``PEL_LIVE_CAP_USD``, default 1.00; ``PEL_LIVE_MAX_CALLS``, default 200)."""
+    if "meter" not in _LIVE:
+        _LIVE["meter"] = LiveMeter(
+            cap_usd=float(os.environ.get("PEL_LIVE_CAP_USD", "1.00")),
+            max_calls=int(os.environ.get("PEL_LIVE_MAX_CALLS", "200")),
+        )
+    return _LIVE["meter"]
+
+
+def live_session() -> Any:
+    """The metered boto3 session for every live client. Refuses to exist unless ``PEL_LIVE=1``."""
+    from tools.live import is_live, region
+
+    if not is_live():
+        raise RuntimeError("live AWS calls need PEL_LIVE=1 (see .env.example)")
+    if "session" not in _LIVE:
+        import boto3
+
+        session = boto3.Session(profile_name=os.environ.get("AWS_PROFILE") or None, region_name=region())
+        _LIVE["session"] = live_meter().install(session)
+    return _LIVE["session"]
+
+
+def reset_live_state() -> None:
+    """Forget the meter and session (tests, or a new run in the same process)."""
+    _LIVE.clear()
