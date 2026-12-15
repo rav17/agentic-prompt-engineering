@@ -26,6 +26,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from tools.cleanup import owner_tags
+
 ACTOR = "/strategy/{memoryStrategyId}/actor/{actorId}/"
 SESSION = "/strategy/{memoryStrategyId}/actor/{actorId}/session/{sessionId}/"
 _VARIABLE = re.compile(r"\{(\w+)\}")
@@ -125,6 +127,7 @@ def user_facing_memory(
         "description": "User-facing agent memory: preferences, facts and session summaries",
         "eventExpiryDuration": event_expiry_days,
         "memoryStrategies": strategies,
+        "tags": owner_tags(),  # lets tools/cleanup.py find and delete what this library created
     }
     if encryption_key_arn:
         request["encryptionKeyArn"] = encryption_key_arn  # a customer managed KMS key for sensitive data

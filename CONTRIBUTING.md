@@ -32,12 +32,14 @@ Every full lesson should contain these ten sections:
 - Keep examples minimal, complete and type-safe. Comment only when code needs clarification.
 - Put dynamic content after stable reusable prefixes. Label approximate counts clearly.
 - Use Markdown links for sources and relative links for repository files.
-- Run Ruff and the relevant pytest selectors before submitting.
+- Run Ruff, codespell and the relevant pytest selectors before submitting. CI also scans each push for secrets.
+- Tag every AWS resource an example creates with `tools.cleanup.owner_tags()` (or `owner_tag_list()` for Bedrock), so `python -m tools.cleanup` can remove it.
 
 ## Local checks
 
 ```bash
 python -m ruff check tools evals tests examples
 python -m ruff format --check tools evals tests examples
+codespell
 python -m pytest -p no:cacheprovider -q
 ```

@@ -9,7 +9,7 @@ These items are not verified, or need a decision. Each one names the lessons it 
 | Q1 | Real cache-hit ratios with `CacheConfig(strategy="auto")` across a multi-turn Strands loop. | 06-B, case study 1 | Live run with a spend cap, reading `cacheReadInputTokens` and `cacheWriteInputTokens`. |
 | Q2 | Does CountTokens on `bedrock-runtime` work for the chosen Claude model in the chosen Region, or is `bedrock-mantle` needed? | tools/token_budget.py live mode | One free CountTokens call per model. |
 | Q3 | Real token counts vs the offline approximation (chars/4) for this library's prompts. | All ledgers labeled "approx." | Free CountTokens calls; publish the error percentage. |
-| Q4 | Memory long-term extraction latency and the record count produced per session for the summary and preference strategies. | 07-agentcore-memory, case studies 1 and 4 | Live run, then delete the memory resource. |
+| Q4 | Memory long-term extraction latency and the record count produced per session for the summary and preference strategies. | 07-agentcore-memory, case studies 1 and 4 | Live run, then delete the memory resource with `python -m tools.cleanup --delete --yes` (it has the ownership tag from `examples/m05_agentcore_memory/config.py`). |
 
 ## Not verified in research
 
