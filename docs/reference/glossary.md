@@ -65,3 +65,17 @@ Plain-language definitions of the terms the lessons use, in alphabetical order. 
 | **Trajectory** | The ordered list of tool calls an agent made in a session. Evaluators can compare it with an expected order. | [AgentCore Evaluations](../07-aws/agentcore-evaluations/01-evaluations.md) |
 | **TTL (cache)** | How long a cached prefix stays available. | [Prompt caching](../07-aws/bedrock/02-prompt-caching.md) |
 | **Zero-shot** | A prompt with instructions and no examples. | [Zero, one and few shot](../03-reasoning-and-acting/zero-one-few-shot.md) |
+
+## Tags used in the lessons
+
+Some headings and tables end with labels in square brackets. They say where a technique applies, so you can skip what does not match your stack.
+
+| Tag | Applies to |
+|---|---|
+| `[Any]` | Any model, framework or platform |
+| `[Bedrock]` | Amazon Bedrock model APIs (Converse, CountTokens, caching, Knowledge Bases, Guardrails) |
+| `[AC-Runtime]` | Amazon Bedrock AgentCore Runtime or Harness |
+| `[AC-Memory]` | Amazon Bedrock AgentCore Memory |
+| `[Strands]` | Strands Agents SDK |
+| `[LangGraph]` | LangGraph and LangChain |
+

@@ -14,6 +14,8 @@ You do not need all 38. Work in this order and stop when the bill is where you w
 
 A worked example: in the five-call support conversation from [Tokens 101](../00-start-here/tokens-101.md), the system prompt and tool definitions were 72% of all input tokens (approx.). For a short, tool-using agent like that one, techniques 1, 7 and 12 are the natural first candidates. A long conversation behaves differently: its history and tool results grow with every call, so techniques 9 to 11 matter more. Measure your own request before you decide.
 
+The tags say where each technique applies; see the [tag key](../reference/glossary.md#tags-used-in-the-lessons).
+
 | # | Technique and details | Tag(s) | Expected effect to measure |
 |---:|---|---|---|
 | 1 | [Short, atomic instructions](./a-write-less.md#technique-1-short-atomic-instructions) | [Any] | Fewer repeated instruction tokens; verify completion and constraint adherence. |

@@ -4,6 +4,8 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 
 Start with [choosing the AWS layer](./choosing-the-aws-layer.md) if you are not sure which AWS product runs your agent.
 
+Several pages here start section 2 with an **At a glance** table of the settings and limits to remember. Labels such as `[AC-Memory]` are explained in the [tag key](../reference/glossary.md#tags-used-in-the-lessons).
+
 ## Bedrock
 
 - [Converse and CountTokens](./bedrock/01-converse-and-counttokens.md)
@@ -20,6 +22,7 @@ Start with [choosing the AWS layer](./choosing-the-aws-layer.md) if you are not 
 - [Memory: concepts, strategies and retrieval](./agentcore-memory/01-memory-fundamentals-and-retrieval.md)
 - [Memory: event economics and safety](./agentcore-memory/02-event-economics-and-safety.md)
 - [Memory: strategies for user-facing agents, and memory in prompts](./agentcore-memory/03-strategies-for-user-facing-agents.md)
+- [Memory in practice: retrieved records, tags in the prompt, and direct access versus Gateway](./agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md)
 - [Runtime: cost and lifecycle](./agentcore-runtime/01-runtime-cost-and-lifecycle.md)
 - [Gateway and Harness: tools, context and measurement](./agentcore-gateway-harness/01-gateway-and-harness.md)
 - [Evaluations: scoring sessions in development, CI and production](./agentcore-evaluations/01-evaluations.md)

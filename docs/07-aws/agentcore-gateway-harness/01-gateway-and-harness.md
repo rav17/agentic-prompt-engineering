@@ -8,6 +8,17 @@ An agent with many tools carries large schemas even when most tools are irreleva
 
 ## 2. The technique
 
+**At a glance.** Gateway is where tools live; Harness is a managed agent loop. Both decide how many tool tokens reach the model. Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Semantic tool search](#gateway-semantic-tool-search) | The `x_amz_bedrock_agentcore_search` tool returns matching tool definitions; it runs nothing. It must be enabled when the gateway is created. | Use it when the catalog is large; validate the tool it picks. |
+| [`allowedTools`](#harness-allowedtools) | Omitting it, or `["*"]`, enables the built-in set (shell and file tools), about 3,000 input tokens per request by AWS's estimate. | List the exact tools the agent needs. |
+| [Truncation and `retrieve_context`](#harness-truncation-and-retrieve-context) | Strategies: `sliding_window`, `summarization`, `none`. `retrieve_context` moves tool results over about 1,500 tokens out of context and leaves a preview. | Pick a strategy from a measured quality test; allow `retrieve_context` for large results. |
+| [Memory and caching](#harness-memory-and-prompt-caching) | Managed memory can be on by default and is billed. Caching lowers the price of repeated tokens but keeps them in context. | Turn memory off if unused; do not treat caching as memory. |
+| [Recommendations](#recommendations-and-evaluations) | Model-generated changes to prompts and tool descriptions. | Treat them as candidates: version, evaluate, then promote. See the [optimization loop](../agentcore-optimization/01-optimization-loop.md). |
+
+
 ### <a id="gateway-semantic-tool-search"></a>Lesson 1 — Gateway semantic tool search [AC-Runtime] [Any]
 
 Enable semantic search for a Gateway and query the `x_amz_bedrock_agentcore_search` tool with a natural-language request. It returns relevant tool definitions for subsequent selection; it does not itself execute the selected business action. Gateway is an MCP-compatible endpoint with authentication and governed target connections. Semantic search must be enabled when the gateway is created, and it is available only in the Regions listed on the AWS page (18 at the time of fetch, including us-east-1, us-west-2 and eu-west-1). The request needs the gateway's authorization header and an `MCP-Protocol-Version` your gateway supports. AWS [Gateway search guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-using-mcp-semantic-search.html), fetched 2026-12-13. The [Gateway guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html) was not re-fetched in this revision.

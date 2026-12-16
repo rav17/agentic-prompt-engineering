@@ -208,6 +208,10 @@ CAPSTONE_DEV_IDENTITY=1 CAPSTONE_ALLOW_SELF_APPROVAL=1 PEL_LIVE=1 PEL_MODEL_ID=<
 
 Then `POST http://localhost:8080/invocations` with the same JSON payloads. The Gateway must allow unauthenticated callers in this mode (create a dev gateway with `--authorizer-type NONE`), and your local AWS credentials need the Memory and Bedrock permissions above. Never use `CAPSTONE_DEV_IDENTITY` outside your machine.
 
+## 6b. Optional hardening: Memory through the Gateway
+
+The capstone calls AgentCore Memory directly from the Runtime and sets `actorId` from the validated token in code (`capstone/aws/memory_store.py`). If isolation between users must not depend on that code, put Memory behind a Gateway with the `agentcore-memory` connector, require `actorId` to match the token's `sub` in Cedar, and attach a resource policy to the memory that refuses requests not forwarded by the Gateway. The store would then send its Memory requests to the Gateway with the user's token instead of signing them with the Runtime role. The LangGraph checkpointer does not document a Gateway mode, so keep its checkpoints on a separate memory that only the service role can reach. Steps, policies and pitfalls: [Memory in practice](../docs/07-aws/agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md#5-setting-up-the-gateway-path-safely). Not implemented or tested in this repository.
+
 ## 7. Observe, evaluate and improve
 
 * **Traces and logs.** The bundles include the OpenTelemetry distribution, so Runtime sends traces to AgentCore Observability. The service logs one JSON line per stage and per request. Query them by `request_id` in CloudWatch Logs. See [observability](../docs/11-production/04-observability.md).

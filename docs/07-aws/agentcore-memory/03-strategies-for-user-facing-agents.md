@@ -162,7 +162,7 @@ retrieval_config = {
 }
 ```
 
-The session manager retrieves before each invocation and adds the records to the latest user message inside `<user_context>`. The system prompt is left unchanged; the demo's test checks both.
+The session manager retrieves before each invocation and adds the records to the latest user message inside `<user_context>` (rename it with `context_tag`; see [what a record looks like and how it reaches the prompt](./04-memory-in-the-prompt-and-through-gateway.md)). The system prompt is left unchanged; the demo's test checks both.
 
 LangGraph or plain Converse: use the framework-free helpers.
 

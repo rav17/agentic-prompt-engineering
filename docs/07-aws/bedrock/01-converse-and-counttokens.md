@@ -8,6 +8,15 @@ Bedrock Converse provides a common conversation shape for supported models, incl
 
 ## 2. The technique
 
+**At a glance.** This is the API every other lesson's requests go through. Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Converse request](#converse-request-shape) | One request shape for many models: `system`, `messages`, optional `toolConfig`, and `inferenceConfig` (`maxTokens`, temperature, top-p, stop sequences). | Keep stable text in `system`, set `maxTokens`, and read `usage` from every response. |
+| [CountTokens](#counttokens-preflight) | Counts the input tokens a request would be billed for, free of charge. Needs `bedrock:CountTokens`; some cross-Region-only Claude models need `bedrock-mantle` instead. | Use it to get **real** counts before you optimize. |
+| [Usage fields](#usage-fields-and-cost) | `inputTokens` excludes cached input. Total input = `inputTokens` + `cacheReadInputTokens` + `cacheWriteInputTokens`. | Sum all three, and price them with `tools/cost_model.py`. |
+
+
 ### <a id="converse-request-shape"></a>Lesson 1 — Converse request shape [Bedrock]
 
 Build a request from stable system content, conversation messages, optional tool configuration and `inferenceConfig` fields such as `maxTokens`, temperature, top-p and stop sequences. Use model-supported fields and read the model-family guide. The response includes assistant output and usage fields; cache usage fields apply only when the model/request uses caching. See [Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) (not re-fetched in this revision).

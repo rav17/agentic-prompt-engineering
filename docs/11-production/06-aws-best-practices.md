@@ -71,6 +71,7 @@ An agent is code that a model steers. Whatever the model can be talked into, the
 | Performance | Retrieve once per user turn, not once per model call inside the loop; load only the last few short-term events |
 | Performance | Long-term records are extracted asynchronously, so do not expect a fact written now to be retrievable on the very next turn; keep it in the session state if you need it at once |
 | Performance | Enable only the strategies you use; each strategy adds extraction work and records to search |
+| Security | When many end users share one memory and isolation must not depend on your code, front Memory with Gateway's `agentcore-memory` connector and Cedar policies, and block direct access with a resource policy. Caller-scoped IAM rules do not apply to requests the Gateway makes as its own role ([Memory in practice](../07-aws/agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md)) |
 | Security | Scope IAM on the data plane with condition keys such as `bedrock-agentcore:actorId`, `bedrock-agentcore:sessionId`, `bedrock-agentcore:namespace` and `bedrock-agentcore:namespaceVariable/${VariableName}` |
 | Security | Use a customer-managed KMS key when memory holds sensitive data (customer details, payment data, personal chats) |
 | Security | Defend against memory poisoning: validate content before `CreateEvent`, screen it with the `ApplyGuardrail` API, and use custom-strategy consolidation prompts to drop instructions from extracted records ([lesson](../09-evaluation-and-safety/05-memory-poisoning.md)) |

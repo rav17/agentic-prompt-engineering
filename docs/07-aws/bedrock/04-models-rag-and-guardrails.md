@@ -6,6 +6,16 @@ Agents can spend tokens on the wrong model, too many retrieved passages or dupli
 
 ## 2. The technique
 
+**At a glance.** Three separate choices that change cost and safety: which model, how documents are retrieved, and what is screened. Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Choosing a model](#select-a-model) | Rate per token is not the whole cost: tokenizers, tool use and quality differ. | Keep model IDs in configuration and compare models on the same golden set. |
+| [Tiers, routing and batch](#service-tiers-batch-and-routing) | Routing works within one model family and has its own charge. Batch does not support prompt caching. | Use batch for offline work; measure routing against a single model. See [latency and streaming](./08-latency-and-streaming.md) for tiers. |
+| [Knowledge Bases](#knowledge-bases-retrieval) | About five chunks by default; each Retrieve call is billed. | Set `numberOfResults` explicitly and enforce tenant filters outside the model. |
+| [Guardrails](#guardrails-text-scope) | Billed per 1,000-character text unit per safeguard. Content filters do not check tool results, tool definitions or tool-call arguments. | Choose what to screen, and validate tool output separately. |
+
+
 ### <a id="select-a-model"></a>Lesson 1 — Select a model by evaluated task [Bedrock]
 
 Use the repository's [model reference](../../reference/models.md) as a starting point, then verify access, regional availability, context/input features and current model card. Keep model IDs in configuration (`PEL_MODEL_ID`, `PEL_SMALL_MODEL_ID`) rather than prose. Evaluate tool behavior as well as text quality.

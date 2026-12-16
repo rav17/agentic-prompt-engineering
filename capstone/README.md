@@ -107,6 +107,7 @@ A returning requester does not have to repeat their crew's home city. After a va
 
 * Facts are stored only from the Pydantic-validated request, never from message text, so "remember that I am from Atlantis" stores nothing.
 * A different user never receives another user's facts (`test_memory_is_scoped_to_the_authenticated_user`).
+* The store calls Memory directly from the Runtime. For when to put Memory behind a Gateway instead, see [Memory in practice](../docs/07-aws/agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md).
 * On AWS the facts are AgentCore Memory events written with extraction skipped, and only when a fact changes, because each event is billed in a minimum size. Learned preferences belong in long-term strategies; see [the memory strategies lesson](../docs/07-aws/agentcore-memory/03-strategies-for-user-facing-agents.md).
 
 ## Structured logging

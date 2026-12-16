@@ -295,3 +295,11 @@ Notes on the Price List data:
 | Cognito access-token claims | run (live) | `sub`, `cognito:groups`, `client_id`; no `aud`. |
 | `CreateMemory` | run (live) | `AccessDeniedException` for the root user in us-east-1 and us-west-2, and for a least-privilege IAM user allowed `CreateMemory`; the account needs AWS Support to enable AgentCore Memory. Runtime and Memory steps not run. |
 
+## Memory records, prompt tags and the Gateway Memory connector (2026-12-17)
+
+| Item | Method | Result |
+|---|---|---|
+| `RetrieveMemoryRecords` item fields: `memoryRecordId`, `content`, `memoryStrategyId`, `namespaces`, `createdAt`, `score`, `timestamp`, `metadata` | introspect (botocore 1.44.23) | Documented in `agentcore-memory/04-...`. |
+| Strands session manager: query from the latest user text, parallel per-namespace retrieval, score filter, one block prepended to the latest user message, tag from `context_tag` (default `user_context`), errors logged not raised | introspect (`bedrock-agentcore` 1.30.0 source) and run (offline demo) | Documented. |
+| Gateway `agentcore-memory` connector: an `http` connector target, supported operations, Cedar action IDs, JWT inbound implies `GATEWAY_IAM_ROLE`, caller-scoped IAM rules not evaluated in that mode, batch operations not governable, `aws:SourceArn` resource policy | doc | Documented. Not run live. This corrects an earlier answer in this session that said Gateway had no Memory target. |
+
