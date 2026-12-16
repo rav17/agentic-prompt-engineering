@@ -24,7 +24,7 @@ On Agents Classic, AWS states that accounts with Bedrock Agents activity in the 
 | Block | What it does | What it changes for your prompts | Lesson |
 |---|---|---|---|
 | Runtime | Serverless hosting with isolated sessions | Session limits and idle time decide how long a loop can run | [Runtime cost and lifecycle](./agentcore-runtime/01-runtime-cost-and-lifecycle.md) |
-| Memory | Short-term events and long-term records | Memory text enters the prompt as data, so label it and size it | [Memory strategies](./agentcore-memory/03-strategies-for-user-facing-agents.md) |
+| Memory | Short-term events and long-term records | Memory text enters the prompt as data, so label it and size it. Gateway can front it (the `agentcore-memory` connector) when per-user isolation must be enforced by policy | [Memory strategies](./agentcore-memory/03-strategies-for-user-facing-agents.md), [Memory in practice](./agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md) |
 | Gateway | Turns APIs, Lambda functions and MCP servers into tools | Tool descriptions are prompt text. Semantic search can load only the tools a turn needs | [Gateway and Harness](./agentcore-gateway-harness/01-gateway-and-harness.md) |
 | Identity | Agent identity, access and credentials, with your identity provider | Credentials and tokens stay out of prompts and logs. User identity must reach the gateway | [AWS best practices](../11-production/06-aws-best-practices.md) |
 | Code Interpreter | A sandbox where the agent runs code (Python, JavaScript, TypeScript) | Lets the agent compute instead of reasoning in its head. Put the instruction "calculate, do not estimate" in the prompt, and treat file contents as untrusted | This lesson |

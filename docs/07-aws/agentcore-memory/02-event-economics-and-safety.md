@@ -6,6 +6,16 @@ An agent that records every turn can produce many small events and unnecessary r
 
 ## 2. The technique
 
+**At a glance.** Memory costs scale with how many events you write and read, and memory can carry an attack into later sessions. Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Event size and expiry](#event-size-batching-and-expiry) | Each event is billed as at least 12 KB and at most 64 KB. Up to 100 messages per event. Expiry from 7 to 365 days. | Batch related messages into one event where order and user scope allow; keep retention as short as the product needs. |
+| [Cost parts](#memory-cost-components) | Ingestion, reads and storage are billed separately from long-term records, retrievals and extraction. | Estimate with `python -m tools.cost_model memory` and check against billing. |
+| [Safety on write](#sanitize-memory-input) | Memory outlives the turn, so an injected instruction can come back later. Event metadata is not encrypted with your own KMS key. | Validate before you store, keep the source and expiry, and keep sensitive values out of metadata. |
+| [Overriding extraction](#strategy-override-and-iam) | Overrides need `memoryExecutionRoleArn`, and their model calls are billed to you. | Append rules; never change the output schema. |
+
+
 ### <a id="event-size-batching-and-expiry"></a>Lesson 1 — Event size, batching and expiry [AC-Memory] [Strands]
 
 The AgentCore pricing page meters each short-term event at a **12 KB minimum** and a **64 KB maximum** for both ingestion and retrieval; storage uses actual event size over its TTL. `CreateEvent` accepts up to **100 messages**, with a **100 KB per-message** service limit. Event expiry is configurable from **7 to 365 days**. Verify current limits and use a retention period that matches the product need. AWS sources (fetched earlier on 2026-12-13 for the Memory technique page): [pricing](https://aws.amazon.com/bedrock/agentcore/pricing/), [CreateEvent API](https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_CreateEvent.html).

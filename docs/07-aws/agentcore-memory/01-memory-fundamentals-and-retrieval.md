@@ -8,6 +8,17 @@ Agents can continue across requests without replaying every prior turn if useful
 
 ## 2. The technique
 
+**At a glance.** Memory stores what happened (events) and what was learned (records). Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Two layers](#short-term-events-and-long-term-records) | Short-term memory is the raw event log. Long-term records are extracted later by strategies, so they are not available immediately. No strategy means no long-term records. | Write events every turn; expect long-term recall only after extraction. |
+| [Strategies](#memory-strategy-selection) | Built-in: semantic, user preference, summary, episodic. At most six per memory. | Enable only the strategies your agent reads back. |
+| [Retrieval](#retrieval-config-and-namespaces) | `RetrieveMemoryRecords` needs a namespace or namespace path; `topK` goes up to 100 and the framework default is 10. | Set `topK` and a relevance threshold explicitly. Test that one user cannot read another's records. |
+| [Custom extraction prompts](#custom-strategy-instructions) | You may add rules to a built-in strategy. Changing its output schema or operation names breaks it. | Append to the built-in instructions; budget for the extra model calls. |
+| [Memory versus caching](#prompt-caching-is-not-conversation-persistence) | Prompt caching reuses a prompt prefix; it stores no conversation. | Use Memory for what the agent must remember, and caching only to save input cost. |
+
+
 ### <a id="short-term-events-and-long-term-records"></a>Lesson 1 — Short-term events and long-term records [AC-Memory]
 
 Short-term memory stores raw events associated with a session; operations include `CreateEvent`, `ListEvents`, `GetEvent` and `ListSessions`. Long-term records are produced asynchronously by extraction and consolidation strategies, which run after events are stored with `CreateEvent` or data is submitted with `IngestData`. A write to short-term memory does not imply immediate long-term availability. If no strategy is configured, there is no long-term extraction. Events can also carry key-value metadata that `ListEvents` can filter on, but that metadata is not encrypted with a customer-managed key. (AWS [Memory types](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html), fetched 2026-12-13.)

@@ -6,6 +6,14 @@ Production agents need prompt versions that can be reviewed and reproduced. Prom
 
 ## 2. The technique
 
+**At a glance.** Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [Prompt Management](#prompt-management-variables-and-versions) | Stores prompts with variables, variants and versions. It improves reproducibility, not token count. | Version every prompt and record the version in traces. |
+| [Prompt Optimization](#prompt-optimization-candidates) | Rewrites one short prompt (about 1,000 tokens or less) for one model. It is billed per token and uses no evaluation data. | Treat the result as a candidate and run your golden set before you use it. |
+
+
 ### <a id="prompt-management-variables-and-versions"></a>Lesson 1 — Prompt Management variables and versions [Bedrock]
 
 Prompt Management supports reusable prompts, variables, variants and saved versions; prompts can be integrated with inference or Flows using supported workflows. Keep stable instructions in a versioned prompt and pass request-specific values via variables. Check model, Region and invocation support for the chosen feature. See [Prompt Management](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html), fetched 2026-12-13 (confirmed: variables, variants, versions, use in inference or Flows).

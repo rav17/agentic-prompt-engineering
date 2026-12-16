@@ -8,6 +8,17 @@ AgentCore Runtime supports agent code in isolated microVM sessions with usage-ba
 
 ## 2. The technique
 
+**At a glance.** Runtime runs your agent code; you pay for active compute and for memory while a session is alive. Each row links to the details below. The labels in the headings say which product a technique applies to ([key](../../reference/glossary.md#tags-used-in-the-lessons)).
+
+| Topic | What to remember | What to do |
+|---|---|---|
+| [What you pay for](#runtime-metering-dimensions) | CPU and memory are billed per second (1-second and 128 MB minimums). CPU is not billed while the agent waits on I/O; memory is, until the session ends or v2 reclaims it after 120 s idle. | Measure CPU-seconds and memory-time separately. Do not price a session as wall-clock CPU. |
+| [How long a session lives](#session-lifecycle-and-stop) | Idle timeout defaults to 900 s, maximum lifetime to 28,800 s (8 h). Session state is lost when it ends. | Call `stop_runtime_session` when done. Save anything durable to Memory or a store first. |
+| [Bounding the loop](#bound-agent-loop) | Harness defaults: `maxIterations` 75, `timeoutSeconds` 3,600. Code-based agents have no limits unless you add them. | Set iteration, time and token caps in code, and return a resumable result when one triggers. |
+| [Configuration size](#runtime-env-and-prompts) | Environment variables are limited to 4 KB in total. | Keep prompts in versioned files or a prompt store, and secrets in a secrets service. |
+| [Seeing the cost](#observe-and-allocate-runtime-costs) | Traces show what ran; only billing data shows what you paid. | Tag resources at creation, trace each stage, and check against Cost Explorer. |
+
+
 ### <a id="runtime-metering-dimensions"></a>Lesson 1 — Runtime metering dimensions [AC-Runtime]
 
 For Runtime microVM consumption, the pricing page documents per-second actual CPU and memory consumption, a **1-second minimum**, a **128 MB minimum memory** and memory reclamation after **120 seconds** idle for Runtime v2. CPU is not billed during I/O wait when no background process consumes CPU; memory remains billable during the session lifecycle until it is reclaimed/terminated. Billing includes system overhead and code storage may be separately charged. Source: [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/), fetched 2026-12-13 while verifying the Runtime technique page.

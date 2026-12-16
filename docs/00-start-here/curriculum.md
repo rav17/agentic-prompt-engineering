@@ -128,6 +128,7 @@ See the [AWS service guide index](../07-aws/README.md).
 1. [Concepts, strategies and retrieval](../07-aws/agentcore-memory/01-memory-fundamentals-and-retrieval.md)
 2. [Event economics and safety](../07-aws/agentcore-memory/02-event-economics-and-safety.md)
 3. [Strategies for user-facing agents, and memory in prompts](../07-aws/agentcore-memory/03-strategies-for-user-facing-agents.md) ▶
+4. [Memory in practice: what a record looks like, tags in the prompt, direct access or Gateway](../07-aws/agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md)
 
 **AgentCore Runtime**
 1. [Runtime cost and lifecycle](../07-aws/agentcore-runtime/01-runtime-cost-and-lifecycle.md)

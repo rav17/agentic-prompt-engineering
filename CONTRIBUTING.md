@@ -17,6 +17,8 @@ Every full lesson should contain these ten sections:
 9. **Exercise and self-check quiz** — exercise solution inside `<details>` and 3 quiz questions with answers.
 10. **Sources** — official URLs and the date each was checked.
 
+Not every page has to be a lesson. A how-to or reference page, such as a set of questions with answers, a decision table or a step-by-step setup, may use the format that explains it best. Do not number its headings `## 9.` and `## 10.`: the structure test treats any page with a `## 9.` heading as a full lesson. Keep the other rules: sources with fetch dates, approx. or real labels, and runnable code marked **Runnable** only when it runs. [Memory in practice](docs/07-aws/agentcore-memory/04-memory-in-the-prompt-and-through-gateway.md) is an example.
+
 ## Content and examples
 
 - Paraphrase course transcripts and vendor material. Do not copy learning-material templates, examples or transcript passages verbatim. Cite ideas and write original examples.
