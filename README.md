@@ -12,7 +12,9 @@ The examples use original scenarios, Python, Amazon Bedrock, AgentCore Memory an
 | Prompt fundamentals | [Curriculum](docs/00-start-here/curriculum.md) → Modules 00–03; use the [pattern selector](docs/00-start-here/pattern-selector.md) when you already have a scenario |
 | Build an agent | Modules 03–05 → the Strands and LangGraph guides in [Module 08](docs/00-start-here/curriculum.md#08-frameworks) |
 | Reduce prompt and context costs | Modules 05–07 → [Tools and cost model](tools/README.md) |
-| Build on AWS | Bedrock and AgentCore lessons → framework guides → case studies |
+| Build on AWS | [Choosing the AWS layer](docs/07-aws/choosing-the-aws-layer.md) → Bedrock and AgentCore lessons → framework guides → case studies → [optimization loop](docs/07-aws/agentcore-optimization/01-optimization-loop.md) |
+| Improve a prompt that is failing | [Troubleshooting by symptom](docs/reference/troubleshooting.md) → [prompt iteration loop](docs/09-evaluation-and-safety/07-prompt-iteration-loop.md) → [prompt review checklist](docs/00-start-here/prompt-review-checklist.md) |
+| Check what you learned | [Self-assessment](docs/00-start-here/self-assessment.md) |
 
 The zero-to-advanced path starts with prompt anatomy, builds up through agent patterns, context design and cost control, then applies the techniques to AWS services and frameworks. Each full lesson includes a prompt template, bad-to-good example, agent-specific considerations, cost/quality guidance, exercises and sources. See the [full curriculum](docs/00-start-here/curriculum.md) for the stage outcomes, all modules and case studies.
 
@@ -74,9 +76,10 @@ Generated offline estimates are labeled **approx.** The prompt-caching example a
 
 ## Project map
 
-- `docs/` — curriculum, prompt techniques, AWS and framework lessons, case studies and references
+- `docs/` — curriculum, prompt techniques, AWS and framework lessons, case studies and references (including the [glossary](docs/reference/glossary.md), [troubleshooting](docs/reference/troubleshooting.md) and an [OWASP risk map](docs/reference/owasp-llm-risk-map.md))
 - `examples/` — runnable examples and offline tests
 - `templates/` — copy-paste prompt templates for modules 01–05, generated from the lessons (see [templates/README.md](templates/README.md))
+- `capstone/` and `workforce/` — the capstone application in Strands and LangGraph, its [walkthrough](capstone/WALKTHROUGH.md) and its [deployment guide](capstone/DEPLOY.md) for AgentCore Runtime, Gateway and Memory
 - `tools/` — token budgets, cost calculations, prompt linting, pricing snapshot and mocks
 - `evals/` — golden datasets and prompt comparison runner
 - `learning materials/` (outside this repository) — source material for paraphrased course concepts

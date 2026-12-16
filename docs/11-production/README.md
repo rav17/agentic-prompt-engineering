@@ -24,4 +24,6 @@ Nothing in this module deploys resources. Code blocks are marked illustrative; t
 | [05 Infrastructure as code](./05-cdk-reference.md) | A reviewed CDK stack with least-privilege model access |
 | [06 Best practices on AWS](./06-aws-best-practices.md) | Coding, performance and security practices for Bedrock, AgentCore Runtime and AgentCore Memory; pre-deployment checklist |
 
+**Put it together:** the [capstone deployment guide](../../capstone/DEPLOY.md) runs the same agent on AgentCore Runtime with tools through AgentCore Gateway and state in AgentCore Memory, for both Strands and LangGraph.
+
 Prerequisites: [AWS lessons in Module 07](../07-aws/README.md), [the capstone](../../capstone/README.md) and [security examples](../../examples/m06_security/README.md).

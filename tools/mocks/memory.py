@@ -76,6 +76,7 @@ class FakeAgentCoreMemory:
         metadata: dict[str, Any] | None = None,
         branch: dict[str, Any] | None = None,
         clientToken: str | None = None,  # noqa: N803
+        extractionMode: str | None = None,  # noqa: N803
     ) -> dict[str, Any]:
         if len(payload) > MAX_MESSAGES_PER_EVENT:
             raise ClientError(
@@ -96,6 +97,8 @@ class FakeAgentCoreMemory:
         }
         if branch:
             event["branch"] = branch
+        if extractionMode:
+            event["_extraction_mode"] = extractionMode  # "SKIP": kept as an event, never extracted
         self._events.append(event)
         self.meter.events_created += 1
         self.meter.ingest_bytes_actual += size

@@ -2,6 +2,8 @@
 
 These pages focus on AWS-specific prompt, memory and runtime behavior. Each page lists its sources and says which ones were fetched on 2026-12-13 and which were not re-fetched. No AWS calls or resource creation were performed while authoring.
 
+Start with [choosing the AWS layer](./choosing-the-aws-layer.md) if you are not sure which AWS product runs your agent.
+
 ## Bedrock
 
 - [Converse and CountTokens](./bedrock/01-converse-and-counttokens.md)
@@ -10,6 +12,8 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 - [Models, RAG and Guardrails](./bedrock/04-models-rag-and-guardrails.md)
 - [Prompt building for agentic RAG with Knowledge Bases](./bedrock/05-agentic-rag-prompt-building.md)
 - [RAG prompt-building best practices: a checklist from documents to answer](./bedrock/06-rag-prompt-best-practices.md)
+- [Multimodal prompting: images and documents](./bedrock/07-multimodal-prompting.md)
+- [Latency and streaming: time to first token](./bedrock/08-latency-and-streaming.md)
 
 ## AgentCore
 
@@ -19,6 +23,8 @@ These pages focus on AWS-specific prompt, memory and runtime behavior. Each page
 - [Runtime: cost and lifecycle](./agentcore-runtime/01-runtime-cost-and-lifecycle.md)
 - [Gateway and Harness: tools, context and measurement](./agentcore-gateway-harness/01-gateway-and-harness.md)
 - [Evaluations: scoring sessions in development, CI and production](./agentcore-evaluations/01-evaluations.md)
+- [Optimization: improve a prompt with traces, recommendations and A/B tests](./agentcore-optimization/01-optimization-loop.md)
+- [Policy: which rules belong in the prompt and which at the gateway](./agentcore-policy/01-policy-and-prompt-rules.md)
 
 Consult the [reference verification log](../reference/verification-log.md) and [open questions](../reference/open-questions.md) for facts intentionally left uncertain, including Guardrails per-unit prices and live performance results.
 

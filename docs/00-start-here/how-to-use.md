@@ -69,6 +69,8 @@ The videos teach the ideas on a chat window. The library adds what an agent need
 ## Check your progress
 The [curriculum](./curriculum.md) lists nine stages with a "you should be able to" statement for each. When you can do the statement for a stage without looking at the lesson, move on.
 
+For a harder check, use the [self-assessment](./self-assessment.md): five skill levels, ten scenarios with answers and a graded capstone. Use the [prompt review checklist](./prompt-review-checklist.md) on any prompt you write. When something fails, start from [troubleshooting by symptom](../reference/troubleshooting.md). Unfamiliar word? See the [glossary](../reference/glossary.md).
+
 ## Offline by default
 Run an example from the repository root with `python -m examples.<package>.<module>`. The examples use deterministic clients in `tools/mocks/` and scripted replies. They do not need credentials and make no network calls.
 

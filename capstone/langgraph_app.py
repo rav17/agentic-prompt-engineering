@@ -145,19 +145,41 @@ def build_graph(call, gateway: ToolGateway, checkpointer=None, memory: p.Profile
     return g.compile(checkpointer=checkpointer or InMemorySaver())
 
 
+def thread_config(thread_id: str, actor_id: str | None) -> dict[str, Any]:
+    """``AgentCoreMemorySaver`` needs an ``actor_id`` beside ``thread_id``; ``InMemorySaver`` ignores it."""
+    configurable = {"thread_id": thread_id}
+    if actor_id:
+        configurable["actor_id"] = actor_id
+    return {"configurable": configurable}
+
+
 def start(
-    graph, message: str, thread_id: str, *, user_id: str = "capstone-user", request_id: str = "REQ-2001"
+    graph,
+    message: str,
+    thread_id: str,
+    *,
+    user_id: str = "capstone-user",
+    request_id: str = "REQ-2001",
+    actor_id: str | None = None,
 ) -> dict[str, Any]:
     """Run until the graph finishes or pauses. ``result["__interrupt__"]`` is set when it pauses."""
     state = p.new_state(message, request_id, user_id=user_id)
-    return graph.invoke(state, {"configurable": {"thread_id": thread_id}})
+    return graph.invoke(state, thread_config(thread_id, actor_id))
 
 
-def resume(graph, thread_id: str, *, approved: bool, approver_id: str = "", role: str = "") -> dict[str, Any]:
+def resume(
+    graph,
+    thread_id: str,
+    *,
+    approved: bool,
+    approver_id: str = "",
+    role: str = "",
+    actor_id: str | None = None,
+) -> dict[str, Any]:
     from langgraph.types import Command
 
     decision = {"approved": approved, "approver_id": approver_id, "role": role}
-    return graph.invoke(Command(resume=decision), {"configurable": {"thread_id": thread_id}})
+    return graph.invoke(Command(resume=decision), thread_config(thread_id, actor_id))
 
 
 def demo(scenario: str = "welder_houston") -> dict[str, Any]:

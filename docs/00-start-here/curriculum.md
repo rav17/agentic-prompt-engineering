@@ -10,7 +10,7 @@ This is the full module and lesson list. Every lesson uses the [lesson template]
 | **Prompt fundamentals** | New to prompting | 00 → 01 → 02 → 03 | ~6 h |
 | **Agent builder** | Building agents with tools | 00 → 03 → 04 → 05 → 08 | ~10 h |
 | **Cost optimizer** | Has an agent and a bill | 00 → 05 → 06 → 07 → 10 | ~8 h |
-| **AWS track** | Deploying on Bedrock and AgentCore | 00 → 07 → 08 → 10 → 11 | ~10 h |
+| **AWS track** | Deploying on Bedrock and AgentCore | 00 → 07 (start with [choosing the AWS layer](../07-aws/choosing-the-aws-layer.md)) → 08 → 09 → 10 → 11 | ~12 h |
 
 ### Ten-level learning map
 
@@ -48,7 +48,9 @@ Use the [how-to guide](./how-to-use.md) to set up the offline-first workflow. Fo
 2. [Choose a prompt pattern for your scenario](./pattern-selector.md)
 3. [Tokens 101: what you pay for (input, output, cache read and cache write)](./tokens-101.md) ▶
 4. [Anatomy of an agent's prompt: system, tools, memory, history, retrieved data, user and output](./prompt-anatomy.md) ▶
-5. [Glossary](../reference/glossary.md)
+5. [Prompt review checklist: review any agent prompt before it ships](./prompt-review-checklist.md)
+6. [Self-assessment: five levels, ten scenarios and a graded capstone](./self-assessment.md)
+7. [Glossary](../reference/glossary.md) and [troubleshooting by symptom](../reference/troubleshooting.md)
 
 ## 01 Foundations
 1. [Be clear and direct: explain the reason behind each rule](../01-foundations/clarity-and-rules.md)
@@ -119,6 +121,8 @@ See the [AWS service guide index](../07-aws/README.md).
 4. [Models, RAG and Guardrails](../07-aws/bedrock/04-models-rag-and-guardrails.md)
 5. [Prompt building for agentic RAG with Knowledge Bases](../07-aws/bedrock/05-agentic-rag-prompt-building.md) ▶
 6. [RAG prompt-building best practices: a checklist from documents to answer](../07-aws/bedrock/06-rag-prompt-best-practices.md) ▶
+7. [Multimodal prompting: images and documents](../07-aws/bedrock/07-multimodal-prompting.md) ▶
+8. [Latency and streaming: time to first token](../07-aws/bedrock/08-latency-and-streaming.md) ▶
 
 **AgentCore Memory**
 1. [Concepts, strategies and retrieval](../07-aws/agentcore-memory/01-memory-fundamentals-and-retrieval.md)
@@ -134,6 +138,15 @@ See the [AWS service guide index](../07-aws/README.md).
 **AgentCore Evaluations**
 1. [On-demand, batch and online evaluation; CI quality gates](../07-aws/agentcore-evaluations/01-evaluations.md) ▶
 
+**AgentCore Optimization**
+1. [Improve a prompt with traces, recommendations and A/B tests](../07-aws/agentcore-optimization/01-optimization-loop.md) ▶
+
+**AgentCore Policy**
+1. [Which rules belong in the prompt and which at the gateway](../07-aws/agentcore-policy/01-policy-and-prompt-rules.md)
+
+**Choosing a platform**
+1. [Choosing the AWS layer: Harness, Runtime, Converse, Agents Classic and the AgentCore blocks](../07-aws/choosing-the-aws-layer.md)
+
 ## 08 Frameworks
 - [Strands Agents guide](../08-frameworks/strands/guide.md) ▶ — concepts, prompts, tools, structured output, memory, context, caching, multi-agent, Runtime, usage and troubleshooting.
 - [LangGraph and LangChain guide](../08-frameworks/langgraph/guide.md) ▶ — StateGraph, ReAct, `create_agent`, middleware, persistence, AgentCore integrations, Runtime and usage.
@@ -147,6 +160,8 @@ See the [AWS service guide index](../07-aws/README.md).
 4. [Prompt injection and session-salted tags](../09-evaluation-and-safety/04-prompt-injection.md)
 5. [Memory poisoning](../09-evaluation-and-safety/05-memory-poisoning.md) ▶
 6. [Guardrails and least privilege](../09-evaluation-and-safety/06-guardrails-and-least-privilege.md)
+7. [The prompt iteration loop: diagnose, change one thing, measure](../09-evaluation-and-safety/07-prompt-iteration-loop.md) ▶
+8. [OWASP LLM risks mapped to this library](../reference/owasp-llm-risk-map.md)
 
 ## 10 Case studies
 These offline-first cases use synthetic data, approximate token ledgers and scripted output replays. The replays validate contracts and harness behavior, not model quality or real AWS savings. Live AWS use is not authorized by these examples.
@@ -167,6 +182,5 @@ See the [production guide index](../11-production/README.md).
 6. [Coding, performance and security best practices for Bedrock, AgentCore Runtime and AgentCore Memory](../11-production/06-aws-best-practices.md) ▶
 
 ## Capstone: Agentic AI Travel and Workforce Coordination Platform
-See the [capstone README](../../capstone/README.md).
-Integrates: classification, planning, multi-agent coordination, security, human approval,
-trajectory evaluation, LLM-as-judge and cost tracking — implemented in both Strands and LangGraph.
+Start with the [capstone README](../../capstone/README.md), follow the [eight-step walkthrough](../../capstone/WALKTHROUGH.md), then [deploy it](../../capstone/DEPLOY.md) in a sandbox account.
+It integrates routing, chaining, validated extraction, plan-and-execute, tool calls through AgentCore Gateway, human approval, memory in AgentCore Memory, trajectory evaluation and cost tracking, in both Strands and LangGraph, hosted on AgentCore Runtime.

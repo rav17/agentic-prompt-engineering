@@ -117,6 +117,18 @@ def screen_user_text(text: str, *, max_chars: int = 2000) -> list[str]:
     return flags
 
 
+def clean_output(output: dict[str, Any], max_chars: int = 1500) -> dict[str, Any]:
+    """Redact, then truncate a tool result before it can re-enter a model's context.
+
+    Shared by :class:`ToolGateway` (in-process) and the Lambda tool in ``capstone/aws`` so both paths
+    apply the same hygiene.
+    """
+    text = redact(json.dumps(output, separators=(",", ":")))
+    if len(text) > max_chars:
+        return {"truncated": True, "preview": text[:max_chars], "hint": "Narrow your query."}
+    return json.loads(text)
+
+
 # --- approvals -------------------------------------------------------------------------------------
 def args_digest(name: str, args: dict[str, Any]) -> str:
     """Stable fingerprint of one specific call, so an approval cannot be reused for different arguments."""
@@ -246,7 +258,4 @@ class ToolGateway:
         return ToolResult(True, data=self._clean(output))
 
     def _clean(self, output: dict[str, Any]) -> dict[str, Any]:
-        text = redact(json.dumps(output, separators=(",", ":")))
-        if len(text) > self.max_result_chars:
-            return {"truncated": True, "preview": text[: self.max_result_chars], "hint": "Narrow your query."}
-        return json.loads(text)
+        return clean_output(output, self.max_result_chars)

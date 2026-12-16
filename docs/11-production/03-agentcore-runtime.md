@@ -12,7 +12,7 @@ Amazon Bedrock AgentCore Runtime hosts agent code in isolated sessions. Each ses
 
 **Workflow with the AgentCore CLI** (current developer guide):
 
-1. `agentcore create --name MyProject --template agent-python-strands` creates a project with a Strands agent and an AgentCore Memory resource.
+1. `agentcore create --name MyProject --framework Strands --model-provider Bedrock` creates a project with a Strands agent. Add `--memory shortTerm` for a Memory resource. Older guides use `--template agent-python-strands`; run `agentcore create --help` for the flags your version accepts.
 2. `agentcore dev` runs it locally (`--mode browser` opens the Agent Inspector).
 3. `agentcore build`, then `agentcore deploy`, creates the cloud resources.
 4. `agentcore status` checks them; `agentcore invoke --runtime agent --payload '{"prompt": "..."}'` calls the deployed agent.
@@ -86,7 +86,7 @@ config = AgentCoreMemoryConfig(
 agent = Agent(model=MODEL, session_manager=AgentCoreMemorySessionManager(config, region_name="us-east-1"))
 ```
 
-The request context has no user identity field. Take the actor ID from your authentication layer, never from text the user typed. LangGraph agents can also be hosted on Runtime; see the [LangGraph guide](../08-frameworks/langgraph/guide.md).
+The request context has no user identity field. Take the actor ID from your authentication layer, never from text the user typed. With a `CUSTOM_JWT` authorizer and `Authorization` on the runtime's request header allowlist, Runtime validates the token and forwards the header in `context.request_headers`, so your code can read the `sub` claim from a token it knows was checked. The [capstone](../../capstone/aws/identity.py) does this, and [its deployment guide](../../capstone/DEPLOY.md) shows the setup. LangGraph agents can also be hosted on Runtime; see the [LangGraph guide](../08-frameworks/langgraph/guide.md).
 
 ## 8. Pitfalls
 

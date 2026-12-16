@@ -257,3 +257,41 @@ Notes on the Price List data:
 | RAG evaluation jobs: retrieve-only metrics (context relevance, context coverage) and retrieve-and-generate metrics (correctness, completeness, helpfulness, logical coherence, faithfulness, citation precision, citation coverage, harmfulness, stereotyping, refusal) | doc | Confirmed |
 | Models use relevant information at the start or end of a long input more reliably than in the middle | paper (Liu et al., TACL 2024) | Confirmed as a research finding; ordering is a mitigation to test, not a guarantee |
 | Example retrieval scores: recall@3 0.625 vs 1.00, MRR 0.583 vs 1.00 | offline, scripted rankings in `retrieval_cases.json` | Scripted, not measured on a Knowledge Base |
+
+## AWS service coverage review (2026-12-17)
+
+| Item | Method | Result |
+|---|---|---|
+| AgentCore includes Optimization, Policy, Registry, Payments, Code Interpreter and Browser, none of which the library covered | doc | Added lessons for Optimization and Policy and a platform guide. Code Interpreter, Browser, Registry and Payments are covered in `choosing-the-aws-layer.md` only. |
+| Bedrock Agents Classic is closed to new customers from 2026-07-30; existing accounts with use in the past 12 months are unaffected | doc | Stated in `choosing-the-aws-layer.md` and `troubleshooting.md`. |
+| The Harness has one system prompt; stage-specific prompt overrides are not directly replicated | doc | Stated in `choosing-the-aws-layer.md`. |
+| AgentCore Optimization needs a numerical evaluator for a system prompt recommendation, and `Builtin.FailureAnalysis` is not one | doc | Stated in the optimization lesson. |
+| The offline promotion gate and failure triage snippets print the output shown in their lessons | run | Ran on 2026-12-17 and covered by `tests/test_lesson_snippets.py`. |
+| Full suite after the additions | run | Passed on 2026-12-17 in the repository virtual environment. |
+| OWASP LLM Top 10 2026 edition | doc (secondary) | Not verified against OWASP. See open question Q14. |
+
+## Capstone on AgentCore, multimodal and latency (2026-12-17)
+
+| Item | Method | Result |
+|---|---|---|
+| Gateway Lambda target: tool schema fields, `<target>___<tool>` naming, tool name in `context.client_context.custom` | doc | Used by `capstone/aws/tool_schemas.py` and `tool_lambda.py`; schema subset checked by a test. |
+| Gateway `tools/call` over MCP, documented HTTP error codes 400, 401, 403, 404, 500 | doc | Used by `gateway_client.py`; mapped to steering codes and tested. |
+| Runtime forwards `Authorization` in `context.request_headers` with a `CUSTOM_JWT` authorizer and the header allowlisted | doc | Used by `identity.py`; the module reads claims only from a token Runtime validated. |
+| AgentCore CLI flags for `create`, `add agent --type byo`, `add memory`, `add gateway`, `add gateway-target`; `MEMORY_<NAME>_ID` and `AGENTCORE_GATEWAY_<NAME>_URL` | doc (CLI repository) | Used in `capstone/DEPLOY.md` and `settings_from_env`; not run. |
+| `CreateEvent` accepts `extractionMode="SKIP"`; ID patterns for actor and session | introspect (botocore service model) | Used by `memory_store.py`; patterns checked in code and tests. |
+| `AgentCoreMemorySaver` runs against `FakeAgentCoreMemory` through a real boto3 client, in legacy and snapshot formats | run | The offline demo wrote 3 events (Strands) and 26 (LangGraph) for one submit and one approval. |
+| Converse image and document block rules; Claude vision limits, visual-token formula and resize rule | doc | `examples/m11_multimodal` reproduces the published examples (for example 1075 x 1520 to 924 x 1307). |
+| Strands and LangChain send image blocks through to Converse | run (offline fake) | Both sent `text, image, text` with `format: png`. |
+| ConverseStream events and `metrics.latencyMs`; `serviceTier` values `priority`, `default`, `flex`, `reserved`; `performanceConfig.latency` `standard` or `optimized` | doc and introspect | Used in the latency lesson. |
+| Full suite after the additions | run | 1,512 passed offline on 2026-12-17; ruff and codespell clean. |
+
+## Live deployment run (2026-12-17, us-east-1, AgentCore CLI 1.7.0)
+
+| Item | Method | Result |
+|---|---|---|
+| Lambda tool invoked directly with a Gateway-shaped client context | run (live) | Routed by tool name; `needs_approval` for an unapproved booking; `invalid_args` for an unknown argument. |
+| Gateway `tools/list` and `tools/call` with a Cognito access token | run (live) | Seven tools named `workforce___<tool>`; the Lambda's JSON arrives as text in `result.content`; HTTP 401 with no token. |
+| MCP protocol version | run (live) | The Gateway accepted only `2025-03-26`; the client now negotiates. |
+| Cognito access-token claims | run (live) | `sub`, `cognito:groups`, `client_id`; no `aud`. |
+| `CreateMemory` | run (live) | `AccessDeniedException` for the root user in us-east-1 and us-west-2, and for a least-privilege IAM user allowed `CreateMemory`; the account needs AWS Support to enable AgentCore Memory. Runtime and Memory steps not run. |
+

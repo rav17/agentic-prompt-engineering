@@ -1,0 +1,165 @@
+[
+  {
+    "name": "check_availability",
+    "description": "List employees with a skill who live in a city and are free for every day of a date window. Use before planning travel. Returns ids and names only.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "type": "string",
+          "description": "Skill needed, lower case, e.g. 'welder'."
+        },
+        "city": {
+          "type": "string",
+          "description": "City the employees would travel FROM (their home city)."
+        },
+        "start_date": {
+          "type": "string",
+          "description": "First day of work, ISO format YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "description": "Last day of work, ISO format YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "skill",
+        "city",
+        "start_date",
+        "end_date"
+      ]
+    }
+  },
+  {
+    "name": "search_flights",
+    "description": "Find flights between two cities, cheapest first. Returns flight ids and prices.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "description": "Departure city."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Arrival city."
+        }
+      },
+      "required": [
+        "origin",
+        "destination"
+      ]
+    }
+  },
+  {
+    "name": "search_hotels",
+    "description": "Find hotels in a city, cheapest first. Returns hotel ids and nightly rates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "City to stay in."
+        }
+      },
+      "required": [
+        "city"
+      ]
+    }
+  },
+  {
+    "name": "get_request_status",
+    "description": "Look up the state of an existing mobilization request by its ID (REQ-####).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "description": "Request ID like 'REQ-1001'."
+        }
+      },
+      "required": [
+        "request_id"
+      ]
+    }
+  },
+  {
+    "name": "search_policy",
+    "description": "Search company travel and safety policy. Use for rules and limits, not for live data.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "What policy question to look up."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "escalate_exception",
+    "description": "Open a ticket for a human when something cannot be solved with tools (no availability, no route, conflicting data). Do not use for normal questions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "description": "Request ID like 'REQ-1001'."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why a human must step in."
+        },
+        "severity": {
+          "type": "string",
+          "description": "One of: low, medium, high."
+        }
+      },
+      "required": [
+        "request_id",
+        "reason"
+      ]
+    }
+  },
+  {
+    "name": "book_travel",
+    "description": "Book flights and hotel for employees. IRREVERSIBLE; needs human approval of these exact arguments. Only call after the user has seen the plan and cost.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "employee_ids": {
+          "type": "array",
+          "description": "IDs such as 'E100'.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flight_id": {
+          "type": "string",
+          "description": "ID returned by search_flights."
+        },
+        "hotel_id": {
+          "type": "string",
+          "description": "ID returned by search_hotels."
+        },
+        "nights": {
+          "type": "integer",
+          "description": "Number of hotel nights."
+        },
+        "approval_token": {
+          "type": "string",
+          "description": "Set by the application after a person approves these exact arguments. Never invent or guess one."
+        }
+      },
+      "required": [
+        "employee_ids",
+        "flight_id",
+        "hotel_id",
+        "nights"
+      ]
+    }
+  }
+]
