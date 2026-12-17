@@ -4,9 +4,22 @@ This guide follows the repository pins (Python 3.12; `langgraph==1.3.3`, `langch
 
 ## 1. Why it matters for agents
 
+**In one sentence:** make control flow explicit with typed state, named nodes and observable routing, and keep the system prompt short, stable and separate from per-node state.
+
 LangGraph makes control flow explicit: state is changed by nodes and edges decide what runs next. LangChain's current `create_agent` builds a common model/tool loop on top of that graph runtime, while custom `StateGraph` workflows let you compose deterministic steps, branches and agent calls. This separation is useful when reliability, persistence or human approval needs to be visible rather than hidden in a large prompt. It also makes state growth, checkpoint retention and per-node token usage design concerns.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | StateGraph state, nodes and edges, plus create_agent for the common model-and-tool loop |
+| Inputs | A state schema, node specifications and a stable policy prompt |
+| Output | A workflow that is observable, resumable and able to pause for approval |
+| Use when | Reliability, persistence or human approval must be visible |
+| Skip when | A simple model-and-tool loop is enough |
+| Cost shape | State that grows is re-read by later nodes, so set a token budget per node |
 
 ### Concepts: state, nodes and edges
 
@@ -191,6 +204,8 @@ Return {{schema_or_concise_format}} with a short, evidence-based rationale.
 ```
 
 Build a graph with explicit state, named nodes, and observable routing conditions. For each node specify: inputs, outputs, side effects, allowed data, failure behavior and token budget. Put changing context after the reusable prefix. Ask for a short rationale or structured result—not hidden chain-of-thought.
+
+**Where this template sits in the full request:** the text block is the system prompt of an agent or of a node model call, passed as the system_prompt of create_agent or placed in that node messages. The node specification after it (inputs, outputs, side effects, failure behavior and token budget) is design documentation, and changing state goes after the reusable prefix.
 
 ## 4. Bad → good
 

@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** measure time to first token and total time on your own model, stream only validated final answers, and change one latency lever at a time.
+
 A chat prompt makes one model call. An agent makes several, one after another, and each waits for the one before it. The person feels the sum, plus a tool call between each pair. Cost and latency often move together, but they are not the same: a change that saves tokens can leave the wait unchanged, and a faster tier can cost more. This lesson separates the two numbers a person feels, shows the levers AWS provides, and shows how to measure before you tune.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Measure Converse latency, stream with ConverseStream and try one lever at a time: fewer calls, shorter prompts, tiers |
+| Inputs | A latency budget for the flow and its steps in order |
+| Output | Measured time to first token and total time for each change |
+| Use when | People wait on a multi-call agent |
+| Skip when | The flow is a batch job nobody waits on |
+| Cost shape | A faster tier can cost more, and streaming changes what people see early, not when the model finishes |
 
 **Two numbers.** Time to first token (TTFT) is how long before anything appears. Total time is how long until the reply is finished. As a rule of thumb, a longer prompt raises TTFT because the model reads the input before it writes, and a longer answer raises total time because each token takes time. Measure both on your model instead of assuming the size of either effect. Streaming changes what the person sees early. It does not make the model finish sooner.
 
@@ -39,6 +52,8 @@ Streamed to the person: {{final_answer_only}}   Not streamed: {{validated_output
 Levers tried, with the measured change: {{lever: seconds_saved}}
 Tier: {{standard_priority_or_flex}} because {{reason}}
 ```
+
+**Where this template sits in the full request:** the budget is a design record and not prompt text. It lists the steps and levers for one flow. What it changes lives in request fields such as the tier and the output cap, in the number of calls your loop makes, and in which text is streamed to the person.
 
 ## 4. Bad → good
 

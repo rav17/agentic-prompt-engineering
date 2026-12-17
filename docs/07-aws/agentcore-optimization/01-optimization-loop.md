@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** let Optimization find a recurring failure in real traces and propose a change, then decide with a fixed goal, an offline gate and an A/B test before anything ships.
+
 Most of this library teaches you to improve a prompt by hand: write it, run a golden set, change one thing, run it again. That works in development. In production the failures come from real sessions you never wrote a test for. Amazon Bedrock AgentCore Optimization turns the loop around. It finds a recurring failure in real traces, proposes a new system prompt or new tool descriptions, and lets you test the proposal on a share of live traffic before you commit. You still decide what ships. This lesson shows where a person, a golden set and a measurement belong in that loop.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Find a failure pattern, generate a recommendation, package it as a configuration bundle and A/B test it |
+| Inputs | Traces, one numerical evaluator, a golden set and the cases that must not regress |
+| Output | A candidate system prompt or tool descriptions, with a promotion decision |
+| Use when | Production failures come from sessions you never wrote a test for |
+| Skip when | A hand edit and a golden-set run is faster |
+| Cost shape | A candidate can add tokens, so set a size limit before you start |
 
 **The loop has six steps.** AWS describes the cycle as find a failure pattern, choose traces and a goal, generate a recommendation, optionally package it as a configuration bundle, validate it with an A/B test, then route traffic to the winner and repeat ([How it works](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/optimization-how-it-works.html)).
 
@@ -44,6 +57,8 @@ A/B pattern: {{config_bundle_or_target_based}}   Traffic to treatment: {{percent
 Promote when: {{evaluator}} improves with p < {{p_value}} and {{guard_metric}} does not worsen
 Rollback: {{previous_bundle_version_or_target}}
 ```
+
+**Where this template sits in the full request:** the record is a design document written before a recommendation runs, not prompt text. It fixes the goal, the evidence and the promotion rule. The candidate prompt the service produces then goes into a configuration bundle, which versions the prompt separately from your code.
 
 ## 4. Bad → good
 

@@ -4,9 +4,22 @@ This lesson explains what the model actually receives, call by call, when an age
 
 ## 1. Why it matters for agents
 
+**In one sentence:** in agentic RAG the model chooses the searches, so cap the number of searches, require supported, unknown or conflict statuses with citations, and treat results as data.
+
 In plain RAG, your code retrieves passages once and sends one prompt. In agentic RAG the model decides when to search, what words to use and whether to search again. Every search adds passages to the conversation, and every later model call in the turn re-sends them. The prompt is therefore not one template: it is a request that is rebuilt and grows on each loop step. Retrieved text is also untrusted input that the model reads as if it were part of the prompt. If you do not control what goes in, in which order and under which identity, you get answers built on the wrong tenant's documents, injected instructions and a context that grows until cost and accuracy suffer.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Search is a tool the model calls, so the request is rebuilt and grows at each loop step |
+| Inputs | A Knowledge Base, search rules, a search cap and a JSON answer contract |
+| Output | A status of supported, unknown or conflict, an answer and its citations |
+| Use when | A question may need several searches, or none |
+| Skip when | One fixed search answers it (use pre-retrieval) or a managed question-answer feature is enough |
+| Cost shape | Every search adds passages that each later call re-sends, plus a model round trip |
 
 ### Three ways to use a Knowledge Base
 
@@ -91,6 +104,8 @@ Evidence budget per search: {{tokens}}; searches per turn: {{n}}; model calls pe
 History kept: last {{n}} turns, text only; old tool results: dropped
 Retrieved text screened by: {{applyguardrail_or_other}}; grounding check: {{yes_no}}
 ```
+
+**Where this template sits in the full request:** the system rules block is the agent system prompt, and the search tool is declared in the tool configuration. Search results arrive as tool results in the transcript, after the stable prefix, so the request grows at every loop step while the rules stay unchanged.
 
 ## 4. Bad → good
 

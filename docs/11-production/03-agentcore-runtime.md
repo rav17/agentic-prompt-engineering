@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** wrap the agent with an entry point, use a session ID for continuity, and keep durable context in Memory or your own store, because a session is not storage.
+
 Amazon Bedrock AgentCore Runtime hosts agent code in isolated sessions. Each session runs in its own microVM, keeps context across calls within the session, and is terminated with its memory sanitized when it ends. That suits multi-turn agents and long tool loops better than a single Lambda invocation. You trade some control for less infrastructure work. The cost and lifecycle details are in [Runtime cost and lifecycle](../07-aws/agentcore-runtime/01-runtime-cost-and-lifecycle.md); this lesson covers the code and the deployment workflow.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | An entry point on AgentCore Runtime, isolated microVM sessions and a CLI deployment workflow |
+| Inputs | A payload contract, a session ID source, idle and lifetime limits and an execution role |
+| Output | A hosted agent with session isolation and durable context kept elsewhere |
+| Use when | Agents need multi-turn sessions or long tool loops |
+| Skip when | A single short Lambda invocation is enough |
+| Cost shape | Runtime bills CPU and memory, and limits and state-saving are your design |
 
 **Entry point.** Wrap your agent with `BedrockAgentCoreApp` and an `@app.entrypoint` function that receives the payload and a request context, then call `app.run()`. The context carries the `session_id`.
 
@@ -30,6 +43,8 @@ Durable context: {{agentcore_memory_or_store}}; what is stored: {{facts}}
 Model ID: from configuration ({{env_var}})
 Execution role reviewed before deploy: {{yes_and_by_whom}}
 ```
+
+**Where this template sits in the full request:** the record is deployment documentation and not prompt text. It specifies the payload the entry point accepts (which becomes the user message), who assigns the session ID, and where durable facts live, while the system prompt stays in your agent code.
 
 ## 4. Bad → good
 

@@ -4,9 +4,22 @@ This lesson helps you pick a framework for an agentic application on AWS. It use
 
 ## 1. Why it matters for agents
 
+**In one sentence:** pick Strands when the model should drive a loop and LangGraph when you can draw the process, then write down the decision and the evidence that would change it.
+
 The framework decides who owns the control flow. In Strands the model drives a loop: it reads the prompt, picks tools and decides when it is done. In LangGraph you draw the flow as a graph of nodes and edges, and the model only acts inside the nodes you give it. That choice shapes how easy it is to audit a run, resume it after a failure, pause it for a person, and keep deterministic steps out of the model's hands. Changing framework later means porting state, memory, approvals and tests, so make the choice on purpose and write down why.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Questions about the shape of the work, pauses, resumption, audit and team skills lead to a framework choice |
+| Inputs | The work shape, pause needs, audit needs, languages and existing code |
+| Output | A decision record with reasons and the evidence that would change it |
+| Use when | You are starting a new agent or considering a switch |
+| Skip when | The framework is already fixed and working |
+| Cost shape | Switching later means porting prompts, tools and state |
 
 **Start from the shape of the work, not the framework.** Ask whether the task is open-ended (the model must choose the steps) or a known process (you can draw the steps on a whiteboard). Then check the operational needs: pauses, resumption, audit and team skills.
 
@@ -65,6 +78,8 @@ Decision: {{strands_or_langgraph}} because {{reasons_tied_to_the_rows_above}}
 Evidence that would change the decision: {{measurement_or_requirement}}
 Prototype comparison done: {{yes_with_link_or_no_and_why}}
 ```
+
+**Where this template sits in the full request:** the record is a decision document and not prompt text. It never goes in a request. It records who owns control flow, which steps must not pass through the model, and how pauses and resumption are handled, and those answers then decide where each prompt is placed.
 
 ## 4. Bad → good
 

@@ -4,9 +4,22 @@ The local evaluation runner is offline by default. Offline cases use scripted ou
 
 ## 1. Why it matters for agents
 
+**In one sentence:** treat a prompt change like a code change: fix the controls, run contract, golden, trajectory and quality checks, and decide by a rule you wrote before you saw the results.
+
 A prompt edit can change response quality, tool choice, escalation, safety and token use at once. Regression tests make expected behavior repeatable before deployment, while A/B comparisons estimate whether one version is better under the same conditions. Agent loops add variance because a small prompt change can alter the entire tool trajectory. Treat prompt changes like code changes: version them, run representative tests and review failures before release.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Layered regression tests and A/B comparisons on the same cases and conditions |
+| Inputs | A hypothesis, a baseline and a candidate, fixed controls and test cases |
+| Output | A decision against a predeclared threshold, with safety gates |
+| Use when | You change a prompt, a tool description or a setting |
+| Skip when | You are exploring and will not ship the result |
+| Cost shape | Repeated samples and judge calls cost usage, so keep the set small but representative |
 
 Regression testing asks whether a new prompt continues to satisfy known acceptance cases; an A/B test compares variants against the same cases and operating conditions. Build tests at several levels:
 
@@ -31,6 +44,8 @@ Safety gates: {{forbidden actions, privacy boundaries, escalation}}
 Secondary measures: {{tokens, latency, calls, cost, failure categories}}
 Decision rule: {{predeclared threshold and owner}}
 ```
+
+**Where this template sits in the full request:** the record is an experiment specification and not prompt text. The test harness reads it, runs both prompt versions under the fixed controls and applies the decision rule, and neither model call sees it.
 
 ## 4. Bad → good
 

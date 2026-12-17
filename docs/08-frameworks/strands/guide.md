@@ -4,9 +4,22 @@ This guide follows the repository pins (Python 3.12; `strands-agents==1.69.0`, `
 
 ## 1. Why it matters for agents
 
+**In one sentence:** your process owns the Strands loop, tools and state, so write the system prompt with a role, rules, a procedure and a response format, and set the stop limits yourself.
+
 Strands is a Python agent SDK: your process owns the agent loop, tools, model configuration and state boundaries. That makes it practical to move from a plain model request to a tool-using assistant without handing control of the workflow to a separate platform. Its flexibility also means prompt, memory, tool permissions and stop conditions remain application design responsibilities. This guide connects those controls to measurable behavior and safe deployment.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | An Agent that sends the conversation and tool descriptions to a model, runs requested tools and repeats until done |
+| Inputs | A system prompt, tools, a BedrockModel and limits |
+| Output | A final answer, or a bounded stop |
+| Use when | The model should choose tools and steps |
+| Skip when | The process is a known graph that should be explicit |
+| Cost shape | Every loop iteration resends the transcript, so set limits and trim results |
 
 ### Concepts and a hello agent
 
@@ -195,6 +208,8 @@ For Strands on AgentCore Runtime, the documented entry pattern is `BedrockAgentC
 ```
 
 Replace every `{{placeholder}}` with reviewed policy and test it with normal, ambiguous, adversarial and tool-failure inputs. Keep private reasoning private: request only a concise rationale, evidence references or typed fields needed by the product.
+
+**Where this template sits in the full request:** the XML-tagged block is the agent system prompt, passed as the system_prompt argument of Agent. Tool definitions travel in the tool configuration, the user request and tool results accumulate in the messages, and the block stays byte-stable so caching can reuse it.
 
 ## 4. Bad → good
 

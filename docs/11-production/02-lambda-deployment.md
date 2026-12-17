@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** validate the event, build the model once per environment and the agent once per request, and bound every run by calls and a timeout well under 15 minutes.
+
 Lambda is the simplest place to run a short agent: no servers, and you pay for the time it runs. It has three properties that shape agent code: one invocation can run for at most 15 minutes, the execution environment is reused between invocations, and the package size is limited. Agent code that ignores these is slow on cold starts or times out mid-loop.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Lambda handler patterns: event validation, a module-level model, a per-request agent and bounded runs |
+| Inputs | An event contract, a timeout, memory and an execution role |
+| Output | A short agent run that does not leak conversations between requests |
+| Use when | An agent run is short and request-shaped |
+| Skip when | A run needs a long session or more than 15 minutes |
+| Cost shape | Cold starts and package size affect latency, and reserved concurrency caps spend |
 
 **Validate the event before the agent sees it.** The event is untrusted input. Check the type and size, and pass only the user text to the agent. Never put raw event fields into the system prompt.
 
@@ -30,6 +43,8 @@ Event contract: {"message": string, max {{n}} characters}; anything else is reje
 Agent limits: max {{n}} tool calls per request; output at most {{n}} lines
 Execution role: {{statements, see examples/m06_security/iam_policy.py}}
 ```
+
+**Where this template sits in the full request:** the specification is deployment configuration and not prompt text. The event contract decides what reaches the agent (only the user text, never raw event fields in the system prompt), and the model ID, limits and role come from environment variables and function settings.
 
 ## 4. Bad → good
 

@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** profile active CPU and memory time first, then set idle, lifetime, iteration and deadline limits from measurements so agents neither sit idle nor run away.
+
 An agent session can spend wall-clock time waiting for model and tool responses while using little CPU. Runtime cost therefore cannot be inferred from request duration alone: CPU consumption and memory duration both matter. Lifecycle settings and stopping conditions can prevent needless idle time or repeated calls, but aggressive timeouts can interrupt useful work. Profile first, then tune against both completion quality and billed usage.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 34 to 38: profile Runtime consumption, bound session lifetime and agent work, keep configuration lean, and observe and allocate costs |
+| Inputs | Traces of CPU, memory and duration, and the task deadline |
+| Output | Measured limits, with a resumable partial result when one is hit |
+| Use when | Sessions sit idle, wait on tools or loop |
+| Skip when | A limit would interrupt work that tests show is useful |
+| Cost shape | CPU is billed on use and memory while the session lives; telemetry explains activity but is not a bill |
 
 ### <a id="technique-34-profile-runtime-consumption"></a>Technique 34 — Profile Runtime consumption [AC-Runtime]
 
@@ -73,6 +86,8 @@ Model output cap: {{validated_output_cap}}
 Tool deadlines/retries: {{per_tool_policy}}
 On limit: return resumable partial state or request human help.
 ```
+
+**Where this template sits in the full request:** the template is configuration, not prompt text. Idle timeout and lifetime are Runtime or Harness settings, iteration and tool limits live in your agent loop, and the output cap is an inference setting. The prompt only needs to tell the agent what to do when a limit is reached.
 
 ## 4. Bad → good
 

@@ -4,6 +4,8 @@ This guide distinguishes code-based Runtime agents from the managed Harness and 
 
 ## 1. Why it matters for agents
 
+**In one sentence:** CPU is billed on use and memory while a session lives, so set idle and lifetime limits from measurements and save state before a session ends.
+
 AgentCore Runtime supports agent code in isolated microVM sessions with usage-based CPU and memory billing. Because agents often wait on model or tool responses, CPU time and wall-clock session time are different. Lifecycle controls can limit idle memory time and bound work, but state must be persisted before shutdown. Cost attribution requires both traces and billing data.
 
 ## 2. The technique
@@ -75,6 +77,8 @@ lifecycle:
 ```
 
 For a code-based agent, implement equivalent limits in application code and tool clients. Do not assume a YAML snippet is a deployable complete Harness configuration.
+
+**Where this template sits in the full request:** the YAML is an illustrative lifecycle policy and not prompt text. Lifecycle and iteration limits are Harness or Runtime settings, or equivalent code in your own agent loop, while the system prompt stays a separate field.
 
 ## 4. Bad → good
 

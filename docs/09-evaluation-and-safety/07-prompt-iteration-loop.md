@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** tag each failure with one symptom, change one thing for the most common one, re-run the same set, and decide by the pass rate for that symptom.
+
 Every lesson in this library gives you a technique. This one tells you which technique to reach for when a prompt is not working, and how to change it without making something else worse. Agents fail in more ways than a chat prompt: the wrong tool, bad arguments, a skipped step, an unsafe action, a reply that is too long. Each has a different fix. A learner who rewrites the whole prompt after every failure ends up with a longer prompt, no idea which edit helped, and a regression in a case that used to work. The loop below fixes that by making you name the failure first.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Five steps: collect failures, tag by symptom, pick a lever, change one thing, then measure and decide |
+| Inputs | A golden set or real traces, with the tool calls for an agent |
+| Output | One tested change, or a rejected one with the reason |
+| Use when | A prompt is failing and you are tempted to rewrite it |
+| Skip when | The failure is an unsafe action; fix that in code first |
+| Cost shape | Every re-run is a golden-set pass, and meta-prompting adds a call whose answer is only a candidate |
 
 **Five steps, in order.**
 
@@ -57,6 +70,8 @@ evidence you need.
 
 <task>Reply with: the change, the reason, the failures it should fix, and the rules it might weaken.</task>
 ```
+
+**Where this template sits in the full request:** the block is the prompt of a separate review call. The instructions go in that call system prompt or the first part of its message, and the prompt under review and the failures go in their own tagged blocks as data, so the reviewer treats them as text to analyze.
 
 ## 4. Bad → good
 

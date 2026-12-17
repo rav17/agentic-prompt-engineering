@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** start with Bedrock, compute, IAM and CloudWatch, and add another service only when a written requirement calls for it.
+
 An agent that works on a laptop needs three more things in production: somewhere to run, somewhere to keep state, and a way to see what it did. Every extra service beyond those adds cost, latency, permissions to manage and a new way to fail. The skill is to start with the smallest architecture that meets the requirements, and to add a service only when a measured need appears.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A short list of essential services and a list of optional ones, each added for a stated requirement |
+| Inputs | Request shape, state, callers, documents, human steps and run time |
+| Output | An architecture record with each optional service tied to a requirement |
+| Use when | You are moving an agent from a laptop to production |
+| Skip when | A service has no measured need |
+| Cost shape | Every extra service adds cost, latency, permissions and a new failure mode |
 
 **Essential for any production agent**
 
@@ -50,6 +63,8 @@ Human steps: {{approvals_and_how_long_they_may_wait}}
 Compute: {{lambda_or_agentcore_runtime}} because {{reason}}
 Optional services and the requirement each one meets: {{service: requirement}}
 ```
+
+**Where this template sits in the full request:** the record is a design document and not prompt text. Its answers decide where the prompt runs and what state, documents and approvals it can reach, and none of it goes into a model request.
 
 ## 4. Bad → good
 

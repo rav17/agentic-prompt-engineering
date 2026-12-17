@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** freeze a baseline, change one thing, measure every section and the full usage, and accept a smaller prompt only when the quality checks still pass.
+
 The smallest prompt that still completes the task safely is usually a better target than the smallest possible prompt. Agent changes can shift cost into retrieval, summaries, tool calls or idle runtime. A repeatable baseline and task-level quality checks distinguish real improvements from a shorter but less capable interaction. This page provides a measurement protocol and worksheet without inventing token savings or prices.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A measurement protocol and a baseline-versus-candidate worksheet |
+| Inputs | A frozen baseline, a task dataset and per-section token counts |
+| Output | A side-by-side record of tokens, usage, quality and the decision |
+| Use when | You want to prove that a change helped |
+| Skip when | The change is a throwaway experiment you will not ship |
+| Cost shape | Offline counts are approx.; real counts need the CountTokens API where it is supported |
 
 ### Measurement protocol
 
@@ -98,6 +111,8 @@ Example workload worksheet (no prices assumed):
 | Gateway | API invocations, semantic search calls, indexed tools and months | `python -m tools.cost_model gateway --help` |
 
 No sample workload dollar total is stated here. For committed reference outputs, see the tests and price worked examples in [`docs/reference/verification-log.md`](../reference/verification-log.md#pricing-page-worked-examples-test-oracles). For a worked conversation-level and monthly estimate, with turn growth, memory, Runtime and enforced ceilings, see [From prompt size to a customer cost estimate](./customer-cost-estimate.md).
+
+**Where this template sits in the full request:** the worksheet is a document and never goes to the model. It records numbers from tools and traces, and the baseline it freezes includes the prompt version, the model alias and the inference settings.
 
 ## 4. Bad → good
 

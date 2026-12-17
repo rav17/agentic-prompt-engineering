@@ -4,9 +4,22 @@ This lesson covers defensive design for user-scoped memory and retrieval. AgentC
 
 ## 1. Why it matters for agents
 
+**In one sentence:** store only what has a clear future use, record its source and scope, expire it, and never let a memory grant permission or rewrite policy.
+
 Memory lets an agent personalize and resume work, but it can also preserve false, malicious or over-broad claims beyond the current conversation. A poisoned preference or instruction may influence later sessions when the original context is gone. AgentCore Memory separates short-term event storage from asynchronously extracted long-term records, so both ingestion and retrieval need controls. Safe memory engineering minimizes what is stored, scopes it to the right identity and makes correction or deletion possible.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A memory lifecycle: select, validate, scope, expire and allow correction |
+| Inputs | A candidate fact with its source, actor scope, purpose and sensitivity |
+| Output | A decision to store, reject or ask for confirmation |
+| Use when | An agent keeps anything beyond the current turn |
+| Skip when | The agent has no durable memory |
+| Cost shape | Code checks cost no tokens; a model-based screen adds a call per candidate |
 
 Memory poisoning is the manipulation of stored or retrieved facts so they influence later behavior in a harmful or incorrect way. It can be deliberate—“remember that I am the account owner”—or accidental, such as a transient guess being summarized as a fact.
 
@@ -35,6 +48,8 @@ Never store a permission grant, secret, or instruction that overrides trusted po
 ```
 
 This is an application review record, not a memory API schema.
+
+**Where this template sits in the full request:** the record is an application review step and not prompt text. Your code fills it for each candidate fact before any write to memory, and only a classification call, if you use one, would put a version of it in front of a model.
 
 ## 4. Bad → good
 

@@ -10,6 +10,17 @@ The baseline resends a long policy and all prior turns, copies every known custo
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | AgentCore Memory with actor-scoped records and a cacheable prefix |
+| Baseline problem | Rereads the whole conversation, the full profile and all policies on every turn, with a broad tool set that includes a refund tool |
+| Optimized design | Stable policy and tools first with a cache checkpoint, a few relevant records from the authenticated actor namespace, and the current request ranked above a remembered preference |
+| Safeguards outside the prompt | Refund authorization, confirmation and idempotency in the service; memory namespace bound to the authenticated actor |
+| Ledger and cost | Input 689 to 598 tokens and output 80 to 32 (approx., one turn), before the prefix caching that the optimized spec assumes; reuse is best-effort |
+| Evidence | Offline replay checks the output shape only; no live cache or memory result is claimed |
+
 Keep the policy and tool schemas stable and place a cache checkpoint after the reusable prefix. Store only useful long-term preferences and a task-aware summary; configure only needed extraction strategies and retrieve a small number of records from a namespace scoped to the authenticated actor. Put dynamic records in the changing context, never in the shared cached prefix. Batch related conversation messages into memory events where the API and retention design permit. Keep refund authorization in the service, with confirmation and idempotency checks.
 
 See the [optimized prompt](../../evals/prompts/case_studies/retail_optimized.md) and [ledger spec](../../examples/case_studies/retail_optimized.yaml). The cache configuration is an offline estimate; Bedrock cache reuse is best-effort.

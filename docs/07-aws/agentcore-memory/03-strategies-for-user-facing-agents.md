@@ -2,11 +2,24 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** use short-term events for the session and a few strategies for long-term preferences, facts and session summaries, and inject the records into the latest user turn as labeled data.
+
 An agent that talks to people needs two kinds of memory: the conversation in progress, and what it has learned about the person across conversations. Get the choice wrong and the agent either forgets things users already told it, or drags irrelevant history into every prompt, paying for it in tokens and in wrong answers. AgentCore Memory provides both kinds, plus several ways to turn conversations into long-term knowledge. This lesson explains each option, recommends a starting set for user-facing agents, and shows how to put recalled memory into a prompt safely.
 
 It builds on [concepts, strategies and retrieval](./01-memory-fundamentals-and-retrieval.md) and [event economics and safety](./02-event-economics-and-safety.md).
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Two memory layers, plus strategies that extract preferences, facts and session summaries |
+| Inputs | The user conversations and the strategies you configure |
+| Output | Retrieved records placed in a labeled block in the latest user turn |
+| Use when | An agent talks to people across sessions |
+| Skip when | Conversations are single-session, or the facts are authoritative documents |
+| Cost shape | Extraction and retrieval add usage, and retrieved records add input tokens on every turn |
 
 ### Two layers
 
@@ -107,6 +120,8 @@ Latest user turn (assembled per request):
 </user_memory>
 {{current_user_message}}
 ```
+
+**Where this template sits in the full request:** the template states its own placement: the first block is a stable system prompt fragment, and the second is the latest user turn assembled for each request, with the memory block ahead of the current message. If you use a framework session manager, match the tag name it injects, because the system prompt rule must name the same tag.
 
 ## 4. Bad → good
 

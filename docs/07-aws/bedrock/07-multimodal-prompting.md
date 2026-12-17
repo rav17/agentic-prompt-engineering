@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** put labeled images first and the instruction last, ask for a schema with null for anything unreadable, and treat text inside images as data.
+
 Real requests arrive as a photo of a signed work order, a scanned form, a screenshot or a PDF. A multimodal model can read them, so an agent can take the same request without someone typing it out. That brings four new problems. Images cost tokens in a different way from text. Each model accepts different formats and sizes. Text inside an image is a new way to inject instructions. And a model that reads a blurry photo will often guess instead of saying it cannot read it. This lesson shows how to write the prompt and build the request so those problems are bounded.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Image, document and video content blocks in a Converse message, followed by one text block |
+| Inputs | Prepared files, a label for each file and an output schema |
+| Output | Extracted fields as JSON, with null where a value is hard to read |
+| Use when | The answer depends on something visible only in the file |
+| Skip when | You already have the text; send the text instead |
+| Cost shape | Images are billed as visual tokens on every call that carries them |
 
 **Content blocks in Converse.** A message's `content` is a list of blocks. Besides `text` there are `image`, `document` and `video` blocks. A block carries its raw bytes (the SDK handles base64). Amazon Nova models also accept an Amazon S3 URI in place of bytes. Other models reject an S3 URI with a validation error, so for Claude on Bedrock you send bytes ([Converse guide](https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html)).
 
@@ -50,6 +63,8 @@ If a value is hard to read, write null for it. Do not guess.
 ```
 
 The labels and the images come first as content blocks. The text above is the last block. `examples/m11_multimodal` builds this message and checks it.
+
+**Where this template sits in the full request:** the block is the last text block of a user message. The image blocks and their label text blocks come first and the rules in this block follow them, while role rules can stay in the system prompt. Replace old images with a one-line text summary once their step is done.
 
 ## 4. Bad → good
 

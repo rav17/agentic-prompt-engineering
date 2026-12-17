@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** keep a stable prefix first and per-request text last so Bedrock can reuse the prefix, and check the cache read and write fields to see whether reuse really happened.
+
 Agents repeatedly send stable policy, tool definitions and sometimes the same answerable request. Reuse can lower the amount of work repeated at the model, but caches have eligibility, privacy, invalidation and freshness boundaries. A cache entry is not conversation state: it neither stores a transcript for the application nor restores an agent session. Inspect actual cache usage and application behavior before treating reuse as effective.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 7 and 8: Bedrock prompt caching for a stable prefix, and client-side or semantic response caching for requests that repeat |
+| Inputs | A stable prefix above the model cache minimum, or a request that really repeats |
+| Output | Cache-read usage in place of ordinary input, or a stored answer |
+| Use when | A large prefix or an identical request repeats across calls |
+| Skip when | Prompts are short or unique, or a stored answer could be stale or private |
+| Cost shape | Cache writes and reads are priced differently from ordinary input; hits are best-effort |
 
 ### <a id="technique-7-bedrock-prompt-caching"></a>Technique 7 — Bedrock prompt caching [Bedrock] [Strands] [LangGraph]
 
@@ -52,6 +65,8 @@ Per request:
   {{current_user_request}}
   {{freshness_or_authorization_context}}
 ```
+
+**Where this template sits in the full request:** the block orders the request for reuse: tool definitions first, then the system prompt with the stable policy, then the messages. A cache checkpoint goes only after the stable part, and per-request text goes last. Changing anything before the checkpoint breaks the match.
 
 ## 4. Bad → good
 

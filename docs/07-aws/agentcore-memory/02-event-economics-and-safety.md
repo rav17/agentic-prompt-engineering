@@ -2,6 +2,8 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** batch related messages into fewer events, keep retention short, write only permitted categories, and stop instruction-like text from becoming memory.
+
 An agent that records every turn can produce many small events and unnecessary reads. AgentCore short-term event billing has a minimum and maximum metered size per event, so batching and retention choices affect economics. Long-term strategies may add record storage, retrieval and model inference. Memory is also an attack surface: untrusted instructions can persist beyond the turn that introduced them.
 
 ## 2. The technique
@@ -55,6 +57,8 @@ Memory write policy:
 - Expire the event after {{approved_retention_period}}.
 Batch related messages only when order and retrieval semantics remain clear.
 ```
+
+**Where this template sits in the full request:** this write policy is applied by your application before it writes an event, not by the model. The permitted categories, restricted data and retention are code and memory configuration. Only the rule about instruction-like text is also worth a line in the system prompt.
 
 ## 4. Bad → good
 

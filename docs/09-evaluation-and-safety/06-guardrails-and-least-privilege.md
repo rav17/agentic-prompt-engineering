@@ -4,9 +4,22 @@ Guardrails reduce exposure to harmful content and policy violations; least privi
 
 ## 1. Why it matters for agents
 
+**In one sentence:** use Guardrails to filter content, but give each tool a narrow job and a trusted identity and require approval for high-impact actions, because a filter does not authorize a call.
+
 An agent can turn a bad answer into a real-world action by calling tools or cloud services. Content filters can reduce risk in inputs and outputs, but they do not prove that a tool call is authorized or safe. Least privilege confines the impact of mistakes and prompt injection, while human approval adds a checkpoint for sensitive actions. A production design layers these controls and evaluates false positives, false negatives and task quality.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Bedrock Guardrails filters plus tool-level least privilege, identity from authentication and human approval |
+| Inputs | Allowed tasks, a tool allowlist, the identity source and the high-impact actions |
+| Output | A layered control design with a safe fallback |
+| Use when | An agent can call tools or cloud services |
+| Skip when | Never skip least privilege; filters add to it and do not replace it |
+| Cost shape | Guardrails are charged on the text they screen, so choose the scope on purpose |
 
 Amazon Bedrock Guardrails provides configurable controls including content filters, denied topics, word filters, sensitive-information filters, contextual-grounding checks and automated-reasoning checks. Prompt-attack detection can target jailbreaks and instruction override; prompt leakage detection is tier-dependent. Configure controls for the application's actual risk and test the configuration against representative benign and hostile examples.
 
@@ -36,6 +49,8 @@ Guardrail policy:
 ```
 
 This is a design worksheet, not an IAM policy or a Guardrails API request. Derive actual resource policies from the service's current documentation and validate them in a non-production account.
+
+**Where this template sits in the full request:** the worksheet is a design record and not prompt text. It maps to service configuration (the guardrail), tool configuration (the allowlist and narrow operations), IAM and approval logic in code. Only the safe fallback wording reaches the system prompt.
 
 ## 4. Bad → good
 

@@ -4,9 +4,22 @@ This lesson compares the pinned stack in this repository: Strands Agents 1.69.0 
 
 ## 1. Why it matters for agents
 
+**In one sentence:** compare Strands and LangGraph on the same task contract and measure correctness, safety, trajectory, tokens and latency, instead of comparing feature lists.
+
 The framework controls how prompts, tools, state and model calls are assembled, so choosing it affects both reliability and token cost. A familiar framework can make prototyping fast, but an unclear state boundary can create privacy leaks or runaway context. Comparing the same workflow in both frameworks reveals which abstraction helps the team make safe behavior observable. The right comparison is a measured task, not a feature checklist.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A concern-by-concern comparison plus one fixed task contract that both variants must meet |
+| Inputs | Task, tools, policy, memory scope, output schema, limits and dataset version |
+| Output | Measured differences in correctness, safety, trajectory, tokens, latency and cost |
+| Use when | You must choose or migrate |
+| Skip when | One framework is already required |
+| Cost shape | Keep prompts, tools, data and settings equal before you blame a framework |
 
 Use Strands when a compact SDK agent loop and straightforward tool integration match the application. Use LangGraph when explicit graph state, branching, resumable workflows or custom orchestration are central. The [decision guide](./choosing-a-framework.md) turns this into questions and a decision record. Both can call Bedrock models, use AgentCore Memory and deploy on AgentCore Runtime. Choose only after modeling the same requirements: shared prompt, tools, dataset, output contract, identity scope, limits and eval.
 
@@ -74,6 +87,8 @@ Measure: correctness, safety, tool trajectory, input/output/cache tokens, latenc
 ```
 
 Keep system prompts, tool semantics, data, model ID, output limits and test cases equivalent before attributing results to a framework.
+
+**Where this template sits in the full request:** the contract is a test specification and not a prompt. Its stable policy becomes the system prompt in both variants, its tool contract becomes each framework tool list, and the memory scope, schema and limits become configuration, so that only the framework differs.
 
 ## 4. Bad → good
 

@@ -10,6 +10,17 @@ The baseline gives one model a verbose list of every category, asks for an expla
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | Structured output and routing for ticket triage |
+| Baseline problem | Asks for a full explanation with every classification, so replies are far longer than the three fields code reads, and shows no examples |
+| Optimized design | Closed category and priority values, a needs_human flag, three boundary examples and an output cap that fits the schema |
+| Safeguards outside the prompt | Deterministic escalation for access and security incidents; schema validation before routing |
+| Ledger and cost | Input 248 to 198 tokens and output 180 to 48 (approx., one turn) |
+| Evidence | Offline replay checks the output shape only; router overhead is not modeled |
+
 Use a concise category contract and a Pydantic/JSON schema for `category`, `priority` and `needs_human`. Route routine, low-risk tickets to a suitable smaller model and reserve a stronger model for ambiguous cases; keep a deterministic escalation path for access/security incidents. Use the three canonical examples only to clarify category boundaries. Set an output cap that fits the schema, not a prose explanation.
 
 See the [optimized prompt](../../evals/prompts/case_studies/helpdesk_optimized.md) and [ledger spec](../../examples/case_studies/helpdesk_optimized.yaml). The single-turn ledger does not model router overhead or estimate a routed workload.

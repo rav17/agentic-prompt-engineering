@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** trace each model and tool call, watch token, throttle and denial metrics, and alarm before the bill or the users notice.
+
 An agent can fail without an error: it answers, but it called the wrong tool, looped twice as long as last week, or doubled its input tokens after a prompt change. HTTP status codes do not show any of that. You need traces of each model and tool call, metrics for tokens and errors, and alarms that fire before the bill or the users notice.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Three signals, traces, metrics and structured logs, with alarms on tokens, throttles and gateway denials |
+| Inputs | Spans, Bedrock runtime metrics and your own decision logs |
+| Output | Dashboards and alarms for cost, errors and behavior |
+| Use when | An agent is in production |
+| Skip when | Never in production; keep the dashboard small instead |
+| Cost shape | Logs and traces have their own storage cost, so set retention |
 
 **Three signals**
 
@@ -33,6 +46,8 @@ Alarms:
   gateway "not_allowed" rate > {{percent}}   -> security review
 Review: weekly, against the cost estimate from Module 06
 ```
+
+**Where this template sits in the full request:** the specification is monitoring configuration and not prompt text. It lists the fields your code logs for each request and the dashboards and alarms built on them. The prompt matters only through the prompt version and token counts recorded in each request log.
 
 ## 4. Bad → good
 

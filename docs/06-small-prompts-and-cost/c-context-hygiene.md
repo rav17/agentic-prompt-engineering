@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** send each step only the task, a small verified state, the sources it needs and the tools it needs, and measure that the agent still completes the task.
+
 Each model call can carry system instructions, tool schemas, history, memory and retrieved material. A long transcript can bury the fact needed for the current action and increase both context use and processing time. Context hygiene means selecting and shaping context for the current step, not blindly deleting history. Measure the effect on complete tasks, including retrieval and summary work.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 9 to 16: trim history, summarize old turns, offload or clear tool results, load fewer tools, isolate subtasks, retrieve instead of stuffing, keep structured notes and screen only the needed text with Guardrails |
+| Inputs | The history, tool results, memory and tool list for the current step |
+| Output | A smaller request that still carries the facts the step needs |
+| Use when | History, tool results or tool lists crowd out the current task |
+| Skip when | Context is already small, or a cut would drop a constraint a later step needs |
+| Cost shape | Saves input on every later call; summaries and retrieval add calls of their own |
 
 ### <a id="technique-9-trim-conversation-history"></a>Technique 9 — Trim conversation history [Strands] [LangGraph]
 
@@ -98,6 +111,8 @@ Choose the screening scope intentionally. Strands supports `guardrail_latest_mes
 Return the requested result. If missing evidence matters, retrieve it or ask;
 do not infer it from a summary.
 ```
+
+**Where this template sits in the full request:** the block is the assembled message for one step. The task, known state and sources go in the latest user message, after the cache boundary, and the available actions correspond to the tool list in the tool configuration. Stable system text and tool schemas stay in front, untouched.
 
 ## 4. Bad → good
 

@@ -10,6 +10,17 @@ The baseline asks every possible question in one long form, repeats the user's e
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | Slot filling with preference memory and a confirmation gate |
+| Baseline problem | Treats silence as consent and books as soon as an itinerary looks plausible |
+| Optimized design | Ask for one missing slot per turn, treat memory as a preference and not consent, and require explicit confirmation of the exact itinerary |
+| Safeguards outside the prompt | Confirmation, price validation, idempotency and authorization in the booking tool |
+| Ledger and cost | Input 306 to 163 tokens and output 180 to 24 (approx., one turn) |
+| Evidence | Offline replay checks the output shape only; it does not measure slot-filling quality |
+
 Use flipped interaction: collect only missing required slots, one concise clarification at a time. Retrieve relevant travel preferences from the authenticated actor's namespace, distinguish explicit memory from current intent, and show the source/age when a stored preference matters. Search first; before booking, present the exact itinerary, dates, travelers, total price and cancellation terms, then require explicit confirmation. Never treat a remembered preference as purchase consent.
 
 See the [optimized prompt](../../evals/prompts/case_studies/travel_optimized.md) and [ledger spec](../../examples/case_studies/travel_optimized.yaml). The custom memory `appendToPrompt` content is a template and must be reviewed against the current SDK/service contract before deployment.

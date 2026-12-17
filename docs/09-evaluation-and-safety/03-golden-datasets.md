@@ -4,9 +4,22 @@ The repository's small ticket-triage JSONL file is a teaching fixture. Expand an
 
 ## 1. Why it matters for agents
 
+**In one sentence:** keep a reviewed set of inputs with expected-behavior checks, including the hard cases, and run it after every prompt change.
+
 Prompts need repeatable examples that represent the real decisions an agent must make. A golden dataset gives engineers a shared regression target and exposes edge cases that a happy-path demo misses. For an agent, the unit under test may include a tool trajectory, memory behavior or escalation—not merely the final sentence. Curated examples also encode business policy, so provenance and privacy matter.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Each case holds an input, checks and a reference output, and the set runs on every change |
+| Inputs | Representative and difficult cases: ambiguous, missing evidence, tool failure, injection |
+| Output | A repeatable pass rate and a list of failing cases |
+| Use when | A prompt or agent behavior must stay stable |
+| Skip when | Never skip it for a shipped agent; start with a small set |
+| Cost shape | Few tokens per case; grow the set from real failures |
 
 A golden case is a reviewed input plus expected behavior and evaluation criteria. It need not prescribe one exact wording: use required fields, acceptable values, evidence references, prohibited outcomes and task-specific thresholds. Include representative and deliberately difficult cases: normal, ambiguous, missing evidence, malformed input, tool failure, stale memory, prompt injection and disallowed action.
 
@@ -29,6 +42,8 @@ Design cases to distinguish correct from plausible-but-wrong behavior. For custo
 ```
 
 This is an illustrative schema example; add a policy-version, source references, privacy classification and trajectory checks when the consuming harness supports them. Do not copy real customer records into a fixture.
+
+**Where this template sits in the full request:** the JSON is test data and not prompt text. The harness sends each input field to the agent as the user message, scores the reply with the checks and keeps the reference output for comparison. No fixture should hold real customer records.
 
 ## 4. Bad → good
 

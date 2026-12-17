@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** define one stack per agent in CDK, grant least privilege, pass the model ID in as configuration, and review the cdk diff in the pull request.
+
 An agent's infrastructure (function, role, table, alarms) changes as often as its prompt. Clicking it together in the console makes the permissions impossible to review and the environments impossible to reproduce. With AWS CDK in Python you review the IAM policy in a pull request, deploy the same stack to test and production, and delete it cleanly.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Infrastructure as code with one stack per agent, grant methods and explicit log groups |
+| Inputs | Resources with the requirement each one meets, a model ID context key and limits |
+| Output | A reviewable, reproducible stack with alarms and retention |
+| Use when | Infrastructure changes as often as the prompt does |
+| Skip when | A throwaway experiment you will delete |
+| Cost shape | Retention, concurrency and alarms are set in the stack, so cost controls are reviewed too |
 
 1. **One stack per agent**, with only the resources its requirements need (see [the architecture lesson](./01-architecture.md)).
 2. **Least-privilege grants.** Use construct grant methods such as `table.grant_read_write_data(fn)` for your own resources, and explicit statements for model access (`examples/m06_security/iam_policy.py` builds the statements a global cross-Region profile needs).
@@ -26,6 +39,8 @@ Limits: timeout {{seconds}}, reserved concurrency {{n}}, alarms {{list}}
 Data retention: table removal policy {{RETAIN_or_DESTROY}}, log retention {{days}}
 Review gate: cdk diff output attached to the pull request
 ```
+
+**Where this template sits in the full request:** the record is an infrastructure specification and not prompt text. Its role statements decide which models the agent may call, and the model ID is passed in through context or an environment variable, so a prompt change and an infrastructure change can be reviewed separately.
 
 ## 4. Bad → good
 

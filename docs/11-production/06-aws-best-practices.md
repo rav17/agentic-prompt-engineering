@@ -4,9 +4,22 @@ This lesson collects the practices to follow when an agent built with Strands or
 
 ## 1. Why it matters for agents
 
+**In one sentence:** the model proposes and code decides, so take identity from authentication, bound loops, validate payloads and review the execution role before each deployment.
+
 An agent is code that a model steers. Whatever the model can be talked into, the agent's permissions allow. A prompt injection in a retrieved document, a forged payload or a poisoned memory record can all turn into real tool calls under the agent's AWS role. At the same time, every extra model call, re-sent transcript or slow cold start costs money and user patience. The practices below put the hard limits in code, IAM and network settings, where the model cannot argue with them, and keep each request as small and fast as the task allows.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Cross-cutting rules for coding, performance and security on Bedrock, AgentCore Runtime and AgentCore Memory |
+| Inputs | Framework, compute, model IDs, loop bounds, payload schema and inbound authentication |
+| Output | A pre-deployment checklist, filled in and reviewed |
+| Use when | Before each production deployment |
+| Skip when | Never before production |
+| Cost shape | Loop bounds and retry settings cap cost as well as risk |
 
 ### Cross-cutting rules
 
@@ -95,6 +108,8 @@ Memory: id from config; actor from {{identity}}; namespaces {{templates}}; KMS k
 Logging: invocation logging {{on_off_and_retention}}; CloudTrail {{on}}; alarms {{errors_throttles_tokens}}
 Evaluation set passed: {{version_and_result}}
 ```
+
+**Where this template sits in the full request:** the checklist is a deployment record and not prompt text. It checks the things around the prompt: the payload schema (including rejecting toolUse blocks from callers), the loop bounds, the identity source and the execution role, none of which is enforced by wording in the system prompt.
 
 ## 4. Bad → good
 
