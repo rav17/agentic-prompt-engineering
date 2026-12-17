@@ -1,9 +1,24 @@
 # Chain of thought: brief rationale before the answer
 
 ## 1. Why it matters for agents
+
+**In one sentence:** for multi-check decisions, ask for a short, capped rationale tied to named facts before the decision field, and let code verify what code can verify.
+
 Many agent decisions need several small steps: check a date, apply a rule, compare two numbers, then decide. A model that jumps straight to the answer can skip a step, and nobody can see which one. Chain of thought (CoT) makes the steps visible before the decision. For agents, the current practice is narrower than the original idea: ask for a **short, checkable rationale** tied to evidence, put it before the decision field, and let code verify what code can verify.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Visible intermediate steps before the decision, either prompted or model-side thinking |
+| Inputs | The facts and rules supplied to the step, plus a closed decision vocabulary |
+| Output | A rationale a person or test can read, followed by a closed-set decision |
+| Use when | A decision needs several dependent checks and the rationale will be reviewed |
+| Skip when | The task is lookup or extraction, a tool can compute it, or thinking mode is already on |
+| Cost shape | Rationale is output tokens and rides in history; cap it and use it only on decision steps |
+
 The original technique, from the course and the research literature, shows the model examples in which the reasoning comes before the answer. The model then writes its own steps for a new question. The CoT paper reports that this improved results on arithmetic, commonsense and symbolic reasoning tasks with sufficiently large models ([Wei et al., 2022](https://arxiv.org/abs/2201.11903)). A later paper describes a zero-shot variant that adds "Let's think step by step" to the question instead of examples ([Wang et al., 2023](https://arxiv.org/abs/2305.04091), abstract).
 
 Three forms exist today:
@@ -57,6 +72,8 @@ Notes on the placeholders:
 - `{{decision_values}}`: a closed list, so code can branch on it.
 - `{{calculation_rule}}`: for example "Do not do date math yourself; call `days_between`." This moves checkable work to a tool.
 - Field order matters. A model writes fields in order, so a rationale placed after the decision cannot influence it.
+
+**Where this template sits in the full request:** for a chat experiment, paste the chat version into a user message. In an agent, the agent-version block slots into the system prompt of the decision step only, ahead of the output contract it names; steps that do not decide, such as lookups and extraction, get no such block. The rationale and decision return as the model's reply, and any thinking budget is a request setting in `inferenceConfig`, not prompt text.
 
 ## 4. Bad -> good
 **Bad:**

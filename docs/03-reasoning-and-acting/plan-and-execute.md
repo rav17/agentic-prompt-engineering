@@ -1,9 +1,24 @@
 # Plan-and-execute
 
 ## 1. Why it matters for agents
+
+**In one sentence:** have one call write a plan that code validates, run each step with only its dependencies, and let only the planner, under a replan cap, change the plan.
+
 A loop that decides every step after seeing the last result is flexible, but it re-sends a growing transcript each time, and nobody can review the whole approach before it starts. Plan-and-execute writes the plan first. A reviewer (a person or code) can check the plan, and each step then runs with only the context it needs. It fits longer tasks where the steps are mostly predictable, and where you want a stop point before anything changes.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A planner call writes steps, code validates and runs them, and replans are counted |
+| Inputs | The task, an allowed tool list, a step cap and rules for write tools |
+| Output | A reviewed plan, step results and a combined answer |
+| Use when | Several steps can be named in advance, the work is long, or someone should approve the approach |
+| Skip when | The next step depends on what the last one finds, or the task has only two steps |
+| Cost shape | One plan call, N step calls and one combine call, plus any replans |
+
 The agent works in two phases:
 
 1. **Plan.** One call produces an ordered list of steps. Each step names its goal, the tool or source it will use, what it depends on, and how to tell it worked.
@@ -78,6 +93,8 @@ Notes on the placeholders:
 - `{{allowed_tools_with_one_line_purposes}}`: the same list the executor will really have. A plan that names a tool the executor lacks fails at step 1.
 - `{{dependency_results}}`: pass short summaries and ids, not full tool outputs.
 - `done_when`: gives the executor and your code something concrete to check.
+
+**Where this template sits in the full request:** the planner prompt and the executor prompt are two different system prompts for two kinds of call, with the plan validator between them as application code. The planner sees the task and the tool list. Each executor call sees one step and its dependency results, so the stable prompt text can be cached while the step and its results vary.
 
 ## 4. Bad -> good
 **Bad:**

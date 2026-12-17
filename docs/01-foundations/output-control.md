@@ -1,9 +1,24 @@
 # Output control: get replies your code can use
 
 ## 1. Why it matters for agents
+
+**In one sentence:** ask for an exact reply shape, validate it in code, retry once with the specific error, and let the API enforce structure where the model supports it.
+
 In an agent, the model's reply is often not for a person. It is a tool name and arguments, a routing label or a record that code will read. If the reply is almost valid JSON, the parser fails and the loop stops, or worse, a wrong value is passed to a tool. Output control means asking for an exact shape, checking that you got it, and deciding what happens when you did not. The prompt makes a good reply likely. Only code can make a bad reply harmless.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Five escalating levels: wording, template, schema plus example, validate-and-retry, API-enforced structure |
+| Inputs | A schema or layout, one valid example, and a rule for values that do not fit |
+| Output | Replies a parser can consume, with a safe unknown value instead of invention |
+| Use when | A program reads the reply, or users need a fixed layout |
+| Skip when | Output is free writing for a person; schemas and retries then cost more than they return |
+| Cost shape | Retries add calls; a token limit that truncates JSON costs another retry |
+
 **Output control** is everything you do to shape what comes back: length, structure, format and what to say when the answer is unknown. There are five levels. Move down the list only when the level above fails your tests.
 
 | Level | What you do | Good for |
@@ -52,6 +67,8 @@ Notes on the placeholders:
 - `{{what_to_output_when_unsure}}`: a safe default value (such as `"other"` and `false`) or `null`. Without it the model picks something that looks right.
 - `{{one_complete_example...}}`: models copy the example's format closely, so make it valid and typical. If every example is urgent, replies may all be urgent.
 - Put the real input last, so the reply starts where the format ends.
+
+**Where this template sits in the full request:** in an agent, role and standing rules live in the system prompt, and this whole block - schema, example and the real input - forms the latest user message, so the reply starts exactly where the template ends. Validation and the retry loop wrap the model call in application code, not in the prompt. Because the real input changes every call, treat this block as cache-ineligible suffix and keep the stable schema rules in the system prompt when a parser reads replies.
 
 ## 4. Bad -> good
 **Bad:**

@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** start with no examples, add one targeted example only for a measured failure, and keep it only if the golden-set pass rate rises enough to pay for tokens that are re-sent on every call.
+
 The number of worked examples in a prompt is one of the few prompt decisions with a cost you can calculate in advance. Every example is re-sent on every model call. An agent that makes four calls per task sends each example four times. Examples can also fix a real accuracy problem that no amount of instruction wording solves. This lesson shows how to decide with numbers instead of habit.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Worked examples in the prompt show the format or a boundary decision |
+| Inputs | Instructions, allowed labels and a golden set with failures grouped by kind |
+| Output | A classification or answer that follows the examples' decision pattern |
+| Use when | A golden set shows a repeated failure that instructions or a schema did not fix |
+| Skip when | A schema enforces the format, or the categories explain themselves |
+| Cost shape | Examples ride on every call, so price the extra tokens per extra correct case |
 
 **Zero-shot** means the prompt has instructions and the new input, but no worked examples. **One-shot** adds one example. **Few-shot** adds several (usually two to eight). The example shows the model the format and the decision you want; the instruction says it in words.
 
@@ -55,6 +68,8 @@ Answer: {"{{output_field}}": "{{contrasting_label}}"}
 
 Message: {{new_input}}
 ```
+
+**Where this template sits in the full request:** both blocks are prompt text. In an agent they sit in the stable part of the system prompt when they matter on every turn, in a tool description when they show one tool's arguments, or in a separate classifier call that runs once per task. The new input always comes last, after the examples.
 
 ## 4. Bad → good
 

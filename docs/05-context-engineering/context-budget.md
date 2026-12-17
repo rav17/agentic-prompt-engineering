@@ -1,11 +1,26 @@
 # Context is a budget: measure it by section
 
 ## 1. Why it matters for agents
+
+**In one sentence:** fill in a per-section token worksheet before the agent runs, find the largest section and the biggest jump, and give every section an owner and a lever.
+
 An agent does not send one prompt. It sends a request on every step of its loop, and each request carries the system prompt, the tool schemas, the memory, the whole history so far, anything retrieved, and the newest message. The newest message is usually the smallest part. If you only look at the question the user typed, you will miss the section that actually drives size, speed and cost, and you will not see the step where the request grows past what the model handles well.
 
 A context budget is a table that lists every section, what it costs per call, and how much room is left. You fill it in before the agent runs, and you check it against real usage after.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A ledger of system, tools, memory, history, retrieved, user and output tokens for each call |
+| Inputs | A captured request or a spec, and an input budget per call |
+| Output | Headroom, the largest section, the biggest jump and a lever per section |
+| Use when | An agent has tools, runs many steps or keeps memory |
+| Skip when | The agent makes one short call; a single `approx_tokens` check is enough |
+| Cost shape | Counts are approx. offline; confirm important numbers with CountTokens |
+
 Treat the model's input as a fixed amount of space that you allocate. The course material makes the same point about prompt size: every model has a limit, so you act as an editor who decides what earns a place. In an agent, that editing is repeated on every call.
 
 **The sections to track** (they match the sections in `tools/token_budget.py`):
@@ -59,6 +74,8 @@ Notes on the placeholders:
 - `{{max_tool_result_tokens}}`: set this in the tool, not in the prompt. A tool that can return any amount will eventually return too much.
 - `{{lever}}`: write the lever in the table (cap it, cache it, retrieve it later, compact it, move it to a worker). An empty cell means nobody owns that section.
 - `{{golden_set_name}}`: every cut needs a test that proves nothing needed was lost. See [golden datasets](../09-evaluation-and-safety/03-golden-datasets.md).
+
+**Where this template sits in the full request:** the worksheet is a design document and not prompt text. The ledger it records comes from the real request your application sends: system and tools form the stable prefix, while memory, history, retrieved text and the user message form the part that changes. Put the budget and the tool-result cap in code next to the loop.
 
 ## 4. Bad -> good
 **Bad:** a design note written from the user's side only.

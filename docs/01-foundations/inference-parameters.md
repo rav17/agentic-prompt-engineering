@@ -1,9 +1,24 @@
 # Inference parameters: temperature, top-p, max tokens and stop sequences
 
 ## 1. Why it matters for agents
+
+**In one sentence:** once the prompt is stable, change one sampling setting at a time, size `maxTokens` from measured replies, and treat thinking as a billed request setting that can disable other knobs.
+
 Every model call in an agent carries a few settings next to the prompt. They are not part of the prompt text. They decide how much randomness the model uses when it picks each word, how long the reply may be, and where generation must stop. Most beginners meet them as a "creativity" slider. In an agent they matter for a different reason: a reply that is cut off in the middle of a tool call, or a stop rule that fires too early, breaks the loop just as badly as a wrong answer. These settings tune a prompt that already works. They do not fix a vague task, and they do not make an agent safe.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Request-side settings (temperature or topP, maxTokens, stopSequences, thinking) reshape sampling and reply length |
+| Inputs | A stable prompt, a labeled test set, and the model page's documented ranges and conflicts |
+| Output | Fewer truncated or erratic replies at measured latency and cost |
+| Use when | A measured problem remains after the prompt is fixed, such as truncation or wrong variety |
+| Skip when | The prompt is vague or code can enforce the rule; settings add neither clarity nor safety |
+| Cost shape | Thinking tokens bill as output; one change at a time keeps attribution honest |
+
 **Inference** is the model producing a reply. An **inference parameter** is a setting for that request. This lesson covers the ones that appear in the Amazon Bedrock Converse `inferenceConfig`, plus thinking.
 
 **How a model picks a word.** At each step the model scores many possible next tokens (a **token** is a small piece of text, see [tokens 101](../00-start-here/tokens-101.md)). It then samples from those scores. The AWS guide shows an example: after "I hear the hoof beats of", the candidates might be horses (0.7), zebras (0.2) and unicorns (0.1). The settings below change which candidates are allowed.
@@ -64,6 +79,8 @@ Starting points to test for each task type. These are hypotheses to measure, not
 | Classification | Low temperature | Just above the longest label or short JSON | None | Off |
 | Drafting | Medium temperature may help variety | The length limit in the prompt plus headroom | None | Off unless tests show a gain |
 | Tool calling | Low temperature | Largest valid arguments plus a short note | Only text that cannot appear in arguments | Test with and without |
+
+**Where this template sits in the full request:** it is not prompt text at all. The values it records travel in the request's `inferenceConfig` - and in `additionalModelRequestFields` for thinking or top-k - next to the prompt rather than inside it. Keep the filled worksheet beside the prompt version in your configuration, not in the prompt file, so the prompt stays cache-stable.
 
 ## 4. Bad -> good
 **Task:** an agent extracts the vendor, invoice number, total and due date from an invoice email and passes a JSON object to a payment-review tool.

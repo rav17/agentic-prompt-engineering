@@ -1,9 +1,24 @@
 # Template pattern -> structured output schemas
 
 ## 1. Why it matters for agents
+
+**In one sentence:** give the model a fixed-label template, tell it to fill only the placeholders, and check the reply against the same template in code.
+
 A person can read a free-form answer. A program cannot. When an agent's reply feeds a ticket system, a dashboard, another agent or a database, the shape of the reply matters as much as its content. The template pattern tells the model the exact shape to fill in. The application then checks the reply against the same shape, so a malformed answer is caught before anything downstream uses it.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A template of labeled lines (or a schema) that the reply must match, checked by the application |
+| Inputs | A template with hints and allowed values, plus the source text marked as data |
+| Output | A reply with fixed labels in a fixed order, or a stop after one retry |
+| Use when | Code reads the reply, or every reply must look the same |
+| Skip when | The answer is conversational |
+| Cost shape | A longer prompt, bounded replies and at most one retry that carries the problem list |
+
 You give the model a template with fixed labels and placeholders, and tell it to fill in the placeholders and keep everything else as written. The course version uses capitalized words or `<angle brackets>` as placeholders. Agents use the same idea at three levels of strictness:
 
 | Level | What you provide | What enforces it | Use it for |
@@ -69,6 +84,8 @@ Notes on the placeholders:
 - **Allow `unknown`.** Without it, the model invents a value to complete the line.
 - **Mark data as data.** Put the source text after the template and label it. See [delimiters and XML tags](../01-foundations/delimiters-xml.md).
 - **Keep labels short and distinct.** `NEXT STEP` is easy to check. `What we should probably do next` is not.
+
+**Where this template sits in the full request:** the chat version is one user message with the source text last. In an agent, the agent version is a block in the system prompt, and the application check sits outside the model call: a failed check triggers the single retry message back to the model. The source text arrives in the user message after the cache boundary.
 
 ## 4. Bad -> good
 **Bad:**

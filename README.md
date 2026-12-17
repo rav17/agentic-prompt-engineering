@@ -72,11 +72,11 @@ New to prompt engineering? Follow the first-hour path in [how to use the library
 6. **Model the full AWS bill.** `tools.cost_model` also estimates AgentCore Memory events and records, Runtime active CPU and memory, and Gateway calls. Prices are sourced from the AWS Price List in `tools/pricing.yaml`.
 7. **Quote per conversation and enforce a ceiling.** Price a whole multi-turn conversation, not one call, give a low, expected and high monthly range, and cap turns, calls, input and output in code. See [From prompt size to a customer cost estimate](docs/06-small-prompts-and-cost/customer-cost-estimate.md).
 
-Generated offline estimates are labeled **approx.** The prompt-caching example and six case studies include reproducible token ledgers; case-study evals replay scripted outputs and do not establish model quality or live AWS savings. Live CountTokens results are labeled **real**. No live AWS call, resource creation or billable evaluation is part of the default workflow.
+Generated offline estimates are labeled **approx.** The prompt-caching example and seven case studies include reproducible token ledgers; case-study evals replay scripted outputs and do not establish model quality or live AWS savings. Live CountTokens results are labeled **real**. No live AWS call, resource creation or billable evaluation is part of the default workflow.
 
 ## Project map
 
-- `docs/` — curriculum, prompt techniques, AWS and framework lessons, case studies and references (including the [glossary](docs/reference/glossary.md), [troubleshooting](docs/reference/troubleshooting.md) and an [OWASP risk map](docs/reference/owasp-llm-risk-map.md))
+- `docs/` — curriculum, prompt techniques, AWS and framework lessons, case studies and references (including the [glossary](docs/reference/glossary.md), [troubleshooting](docs/reference/troubleshooting.md), an [OWASP risk map](docs/reference/owasp-llm-risk-map.md) and the [repository assessment](docs/reference/REPOSITORY_ASSESSMENT.md))
 - `examples/` — runnable examples and offline tests
 - `templates/` — copy-paste prompt templates for modules 01–05, generated from the lessons (see [templates/README.md](templates/README.md))
 - `capstone/` and `workforce/` — the capstone application in Strands and LangGraph, its [walkthrough](capstone/WALKTHROUGH.md) and its [deployment guide](capstone/DEPLOY.md) for AgentCore Runtime, Gateway and Memory

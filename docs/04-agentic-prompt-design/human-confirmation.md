@@ -1,9 +1,24 @@
 # Human confirmation for consequential actions
 
 ## 1. Why it matters for agents
+
+**In one sentence:** gate consequential tools in code, so the call waits for a person to approve those exact arguments with a single-use approval that the model cannot supply.
+
 A model proposes tool calls. It does not own the consequences. Cancelling an order, sending an email, deleting a record or moving money cannot be undone by a better answer afterwards. Asking the model to "check with the user first" is a request, and a model can skip it, misread a casual "ok", or be talked out of it by text in a document. A confirmation gate moves the decision to the application: the consequential call does not run until a person has approved that exact call, and the model has no way to approve it for itself.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A gate blocks the call, asks a person, then issues a single-use token for that exact call |
+| Inputs | A tool class table and the real call arguments |
+| Output | A blocked-call result the model can explain, or an approved run |
+| Use when | An action changes shared state, costs money or exposes data |
+| Skip when | The action is read-only or trivially undone, because too many prompts train people to approve blindly |
+| Cost shape | Few tokens; the real cost is a person's time and a stop that does not retry |
+
 Split tools into classes and give each class a control.
 
 | Class | Examples | Control |
@@ -84,6 +99,8 @@ Notes on the placeholders:
 - `{{what_changes}}` and `{{amount_if_any}}`: fill from the call's arguments in code. Never copy them from model text.
 - `{{expiry}}`: pending requests should expire, so an old approval cannot be used much later.
 - The blocked-call result uses the `error:` prefix on purpose, so the model treats it like any failed call. See [tool results and errors](./tool-results-pagination-errors.md).
+
+**Where this template sits in the full request:** the system prompt block is a short instruction that tells the model what to do after a blocked result. The confirmation request is built by your application from the real call and shown to the person outside the model, and the blocked-call result is a tool result in the transcript. The gate itself is code that sits between the model call and the tool.
 
 ## 4. Bad -> good
 **Bad:** a prompt line and a flag the model controls.

@@ -1,9 +1,24 @@
 # Game play -> engagement design (and its limits)
 
 ## 1. Why it matters for agents
+
+**In one sentence:** let the model create scenarios and judge answers, but keep the score, the round count and any answer key in the application.
+
 People learn and stay engaged when a task has rules, a goal and feedback. The game-play pattern asks the model to act as game master: it sets up a scenario, poses challenges, reacts to your moves and keeps score. In agent products this is useful for training and practice (onboarding drills, interview practice, prompt-writing exercises, customer-support role play). It is not a way to make a production agent more reliable, and the model is a poor place to keep the score.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | The model acts as game master while the application owns state |
+| Inputs | A topic, rules, a judging rubric and a round limit |
+| Output | A scenario, a verdict line and one sentence of feedback each round |
+| Use when | The goal is practice, learning or engagement and a wrong move is cheap |
+| Skip when | The reply drives a real action, or accuracy matters more than fun |
+| Cost shape | History grows every round, so cap the rounds and the message length |
+
 You tell the model what the game is about and give it a few rules. The model fills in the content: scenarios, questions, characters, feedback. The course pattern has two parts:
 
 1. **Name the game.** "Create a game about X" or "we are going to play an X game".
@@ -53,6 +68,8 @@ Notes on the placeholders:
 - `{{rubric}}`: judging is the hardest part. A clear rubric makes the verdicts repeatable.
 - "The application tracks the score": this line moves the bookkeeping out of the model.
 - "Practice only": keeps a game from touching real tools or data.
+
+**Where this template sits in the full request:** the chat version is the first user message of a chat. The agent version is the system prompt of a practice-mode agent that has no real tools. The application sends the current score and round number in each user message, which keeps the system prompt stable and cacheable.
 
 ## 4. Bad -> good
 **Bad:**

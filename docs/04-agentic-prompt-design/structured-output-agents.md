@@ -1,9 +1,24 @@
 # Structured output for agents
 
 ## 1. Why it matters for agents
+
+**In one sentence:** define the output as a schema, describe each field to the model, validate in code, retry once with the exact error, and then route to a person.
+
 When a person reads an answer, a little variation in wording is fine. When code reads it, a missing field, a capitalized enum value or a sentence before the JSON can break the next step. Agents hand results to other code all the time: a router picks a queue, a planner passes tasks to workers, a final step writes to a database. A typed schema turns "the model usually returns the right shape" into a contract that code can check, retry and fall back from.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A schema, a field-level prompt, validation, one repair and then a fallback |
+| Inputs | A typed model with closed choices, bounded fields and a not-sure value |
+| Output | A validated record the next step can use |
+| Use when | Another program consumes the output |
+| Skip when | The answer is prose for a person |
+| Cost shape | The schema is input on every call, and a repair roughly doubles that item's input |
+
 Define the output as a schema, ask the model to fill it, and validate the result in code before anything uses it.
 
 | Layer | Job | Who does it |
@@ -68,6 +83,8 @@ Notes on the placeholders:
 - `{{escalation_conditions}}`: pair this with a code rule so the two cannot disagree.
 - `{{max_items}}` and `{{max_chars}}`: set them from what the next step really needs.
 - The repair message should name the field and the problem. A generic "invalid JSON" gives the model nothing to fix.
+
+**Where this template sits in the full request:** where the framework or API supports it, the schema travels through its structured-output mechanism or as a tool definition instead of being pasted by hand. The prompt block that explains the fields goes in the system prompt, the input being classified goes in the user message, and the repair message is a user turn that your loop adds after a failed validation.
 
 ## 4. Bad -> good
 **Bad:**

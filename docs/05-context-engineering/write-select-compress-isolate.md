@@ -1,11 +1,26 @@
 # Write, select, compress and isolate
 
 ## 1. Why it matters for agents
+
+**In one sentence:** choose the lightest of four moves for each context source: write it outside the window, select only what is needed, compress what is already there, or isolate the work in another context.
+
 Most context problems in agents come from the same few causes: too much text, the wrong text, text that arrived too early, or text that should have been kept and was not. There are four basic moves for dealing with them. You can **write** information outside the window so it is not lost, **select** what comes in, **compress** what is already there, or **isolate** work so that it never enters the main window.
 
 This lesson is the map for the rest of the module. It shows how the four moves differ, what each one costs on the same workload, and how to choose.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Four moves that act at different points, each with its own risk |
+| Inputs | A list of context sources with their sizes and problems |
+| Output | A context plan with a move, a rule and a test for each source |
+| Use when | Context is too large, wrong, too early or at risk of being lost |
+| Skip when | A source is small; write "none" for it |
+| Cost shape | Select and isolate keep results out of the window, while compress and write act after the text arrives |
+
 The four-way grouping is the one LangChain uses in its context-engineering post. The course material makes the same underlying point about prompt limits: you cannot give the model everything, so you select, filter and summarize what it sees. The descriptions below are in my own words.
 
 | Move | What it does | Main risk | Detailed lesson |
@@ -54,6 +69,8 @@ Notes on the placeholders:
 - `{{Trigger or rule}}`: a number or an event, such as "history over 2,000 tokens" or "tool result over 500 tokens". Say it in code terms.
 - `{{Test}}`: one case per move. If you cannot name the test, the move is not ready.
 - `{{Pins}}`: constraints and IDs from application state, not from what a model recalls.
+
+**Where this template sits in the full request:** the plan is a design document and not prompt text, and each move changes a different part of the request. Select shapes tool results and retrieved text, compress rewrites the history, write adds a notes or memory block to the user message, and isolate moves work into a separate agent whose short report enters the transcript. The stable system and tool text stays untouched.
 
 ## 4. Bad -> good
 **Bad:** a plan with no moves.

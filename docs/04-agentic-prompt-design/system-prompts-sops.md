@@ -1,9 +1,24 @@
 # System prompts and SOPs for agents
 
 ## 1. Why it matters for agents
+
+**In one sentence:** write the system prompt as a stable policy layer plus an observable procedure, keep per-request data out of it, and remember that only code enforces limits.
+
 The system prompt is the one piece of text that rides along on every model call in a tool loop. It decides which tool the agent reaches for first, what it refuses, and when it stops. A chat assistant can get away with "be helpful". An agent that can read records and change them needs a written procedure: what is in scope, what it may do, what needs a person's approval, and how to finish. The course calls this a "root prompt", the ground rules set before the conversation starts. In agent work the same idea is usually written as a standard operating procedure (SOP).
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Two layers: policy (role, scope, allowed and forbidden actions) and procedure (steps tied to tools, with stop conditions) |
+| Inputs | Scope, tool names, approval rules, output format and stop limits |
+| Output | Predictable tool use that can be compared with the tool trace |
+| Use when | The agent has tools, handles several request types or acts for other users |
+| Skip when | The job is one tool and one answer; a short role line is enough |
+| Cost shape | Re-sent on every model call, so keep it stable, short and cacheable |
+
 A good agent system prompt has two layers.
 
 | Layer | What it holds | Changes how often |
@@ -64,6 +79,8 @@ Notes on the placeholders:
 - `{{forbidden_actions}}` and `{{confirmation_actions}}`: list the same actions your code blocks or gates. The prompt and the code should agree, and the code wins.
 - `{{max_tool_calls}}`: also enforce it in the loop. See [error recovery and stopping](./error-recovery-stopping.md).
 - `{{output_format_and_length}}`: if code reads the output, use a schema instead. See [structured output](./structured-output-agents.md).
+
+**Where this template sits in the full request:** this whole block is the system prompt, in the Converse `system` field, with the tool definitions in the tool configuration and the conversation in `messages`. It rides on every call of the loop, so keep per-request values out of it and let caching reuse it. Where code gates a tool, the prompt and the code must list the same actions.
 
 ## 4. Bad -> good
 **Bad:**

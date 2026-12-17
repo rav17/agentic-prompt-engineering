@@ -33,7 +33,7 @@ This is the full module and lesson list. Every lesson uses the [lesson template]
 |---|---|---|
 | 1. Understand the request | Module 00 | Identify the system prompt, tools, history, memory, retrieved context, user message and output that make up an agent request. |
 | 2. Write clear prompts | Modules 01–02 | Turn a vague task into concise, testable instructions with the right role, constraints, examples, clarification behavior and output format. |
-| 3. Add reasoning and actions | Module 03 | Choose between tool use, routing, planning, chaining and reflection; describe the loop, observations and stop condition. |
+| 3. Add reasoning and actions | Module 03 | Choose between tool use, routing, planning, decomposition (least-to-most), bounded search (tree of thoughts), chaining and reflection; describe the loop, observations and stop condition. |
 | 4. Design a dependable agent | Module 04 | Specify tool contracts, structured results, error recovery, human approval and bounded actions. |
 | 5. Control context | Module 05 | Measure, select, retrieve, summarize and isolate context without losing task-critical facts or trust boundaries. |
 | 6. Optimize with evidence | Module 06 | Reduce repeated prompt and context cost while checking quality, estimate cost per conversation and enforce limits. |
@@ -74,12 +74,14 @@ Use the [how-to guide](./how-to-use.md) to set up the offline-first workflow. Fo
 1. [Zero-shot, one-shot and few-shot: how many examples to send](../03-reasoning-and-acting/zero-one-few-shot.md) ▶
 2. [Few-shot prompting and tool-use examples](../03-reasoning-and-acting/few-shot-tool-use.md) ▶
 3. [Chain of thought, extended thinking and adaptive thinking: what they cost](../03-reasoning-and-acting/chain-of-thought.md)
-4. [ReAct, the tool-calling loop (built by hand, then with a framework)](../03-reasoning-and-acting/react-tool-loop.md) ▶
-5. [Prompt chaining](../03-reasoning-and-acting/prompt-chaining.md) ▶
-6. [Plan-and-execute](../03-reasoning-and-acting/plan-and-execute.md)
-7. [Reflection and self-critique](../03-reasoning-and-acting/reflection-self-critique.md)
-8. [Routing](../03-reasoning-and-acting/routing.md) ▶
-9. [Self-consistency (and why it's expensive)](../03-reasoning-and-acting/self-consistency.md) ▶
+4. [Least-to-most prompting: solve the subproblems you generated](../03-reasoning-and-acting/least-to-most.md) ▶
+5. [ReAct, the tool-calling loop (built by hand, then with a framework)](../03-reasoning-and-acting/react-tool-loop.md) ▶
+6. [Prompt chaining](../03-reasoning-and-acting/prompt-chaining.md) ▶
+7. [Plan-and-execute](../03-reasoning-and-acting/plan-and-execute.md)
+8. [Reflection and self-critique](../03-reasoning-and-acting/reflection-self-critique.md)
+9. [Tree of thoughts: search in code, prompts as generator and evaluator](../03-reasoning-and-acting/tree-of-thought.md) ▶
+10. [Routing](../03-reasoning-and-acting/routing.md) ▶
+11. [Self-consistency (and why it's expensive)](../03-reasoning-and-acting/self-consistency.md) ▶
 
 ## 04 Agentic prompt design
 1. [Agent system prompts and SOPs: scope, rules and stop conditions](../04-agentic-prompt-design/system-prompts-sops.md)
@@ -172,6 +174,7 @@ These offline-first cases use synthetic data, approximate token ledgers and scri
 4. [Travel booking assistant](../10-case-studies/04-travel-booking.md)
 5. [SRE incident response with a large tool catalog](../10-case-studies/05-sre-incident-response.md)
 6. [Policy Q&A over a Bedrock Knowledge Base](../10-case-studies/06-policy-qa.md)
+7. [DevOps self-healing agent with an approval gate](../10-case-studies/07-devops-self-healing.md)
 
 ## 11 Production on AWS
 See the [production guide index](../11-production/README.md).

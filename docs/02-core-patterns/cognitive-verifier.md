@@ -1,9 +1,24 @@
 # Cognitive verifier -> decompose and combine
 
 ## 1. Why it matters for agents
+
+**In one sentence:** split a broad question into a few checks, answer each from a named tool or document, mark unknown where evidence is missing, and combine only the results.
+
 A broad question hides several smaller questions, and a model that answers the broad one in a single step often skips the ones it cannot answer. The cognitive verifier makes the model split the goal into checks, answer each from evidence, and combine the results. In an agent this is the core of a planner: each check can go to a tool, a retrieval step or a separate worker, and the final answer says which checks passed and which are unknown.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Decompose into capped checks, answer each from evidence, then combine |
+| Inputs | A decision question, the allowed tools or documents and a cap on checks |
+| Output | A table of check, source and result, then a recommendation that names every unknown |
+| Use when | A decision rests on several independently checkable facts and a missing one is costly |
+| Skip when | One source answers the question, or splitting adds calls without adding checks |
+| Cost shape | Roughly one call per check plus a combine call; cap the number of checks |
+
 The pattern has three parts, taken from the course pattern and adapted for agents:
 
 1. **Decompose.** Before answering, list the smaller questions whose answers would change the result.
@@ -51,6 +66,8 @@ Notes on the placeholders:
 - `{{max_checks}}`: set it. An uncapped plan can produce 12 checks and 12 tool calls.
 - `{{allowed_sources}}` or the tool names: this is what stops the model answering from memory.
 - Keep the "unknown" rule. Without it, models usually fill gaps with a plausible answer.
+
+**Where this template sits in the full request:** the agent version is a block in the system prompt of the deciding agent, placed before its output contract and alongside the tool list it names; the chat version is a one-off user message. The checks themselves run below it as tool calls or worker calls in the transcript, and the cap on checks is enforced in code as well as in the prompt.
 
 ## 4. Bad -> good
 **Bad:**

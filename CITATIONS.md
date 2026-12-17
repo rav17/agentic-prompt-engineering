@@ -140,3 +140,17 @@ The public AWS Price List snapshot uses these source files, retrieved **2026-12-
 | [Amazon Bedrock foundation model price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-east-1/index.json) | 2026-12-12 |
 | [Amazon Bedrock price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-east-1/index.json) | 2026-12-12 |
 | [Amazon Bedrock AgentCore price list](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockAgentCore/current/us-east-1/index.json) | 2026-12-12 |
+
+## Research papers fetched for the reasoning lessons
+| Paper | Fetched |
+|---|---|
+| [Least-to-Most Prompting Enables Complex Reasoning in Large Language Models (Zhou et al., 2022)](https://arxiv.org/abs/2205.10625) | 2026-12-18 (abstract confirmed: title, authors, motivation, strategy, SCAN result) |
+| [Tree of Thoughts: Deliberate Problem Solving with Large Language Models (Yao et al., 2023)](https://arxiv.org/abs/2305.10601) | 2026-12-18 (abstract confirmed: title, authors, framework, tasks, Game of 24 result) |
+
+## Standards and security sources fetched for the risk map and multimodal lesson
+| Source | Fetched |
+|---|---|
+| [OWASP Top 10 for LLM Applications, LLM01:2025 Prompt Injection](https://genai.owasp.org/owasp-top-10-for-llm-applications/llm01-prompt-injection/) | 2026-12-18 (confirmed: 2025 numbering of the first entry; direct and indirect injection; the mitigation list) |
+| [OWASP bare-number entry LLM07 (2023-24 edition)](https://genai.owasp.org/owasp-top-10-for-llm-applications/llm07/) and [LLM10](https://genai.owasp.org/owasp-top-10-for-llm-applications/llm10/) | 2026-12-18 (confirmed: these URLs serve Insecure Plugin Design and Model Theft, so numbering varies by URL on OWASP's own site) |
+| [Amazon Nova vision understanding prompting best practices](https://docs.aws.amazon.com/nova/latest/userguide/prompting-video-understanding.md) and [vision prompting techniques](https://docs.aws.amazon.com/nova/latest/userguide/prompting-vision-prompting.md) | 2026-12-18 |
+| [Amazon Nova 2 prompting multimodal inputs](https://docs.aws.amazon.com/nova/latest/nova2-userguide/prompting-multimodal.html) | 2026-12-18 |

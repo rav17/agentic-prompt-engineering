@@ -1,9 +1,24 @@
 # Tool results, pagination and errors
 
 ## 1. Why it matters for agents
+
+**In one sentence:** write each tool result as a short message to the model: a preview, what was left out and how to get it, and errors that say how to fix the call.
+
 A tool result is not shown to a person. It is added to the conversation and re-sent to the model on every later call. A tool that returns 1,600 tokens when 60 would do pays for those tokens again at each remaining step, and it pushes useful context out of the window. An error that says only "failed" gives the model nothing to fix, so it often repeats the same call. Designing what a tool returns, and how it fails, is prompt engineering for the model's next turn.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Return a limited preview with a footer (total, next cursor) and errors that steer |
+| Inputs | The tool data, result limits and what a valid call looks like |
+| Output | Small, readable results and corrected retries |
+| Use when | A tool can return more than a few hundred tokens, or can reject its input |
+| Skip when | A tool returns one small fact |
+| Cost shape | Every result is re-sent on every later call, so a smaller result saves tokens repeatedly |
+
 Treat each tool result as a short message to the model, written by you. It should do three things.
 
 1. **Return a preview, not the table.** Give the first few rows, with readable fields (a subject and a status, not only an ID).
@@ -56,6 +71,8 @@ Notes on the placeholders:
 - `{{next_step}}`: one of "retry with a corrected value", "ask the user", or "stop". Do not leave it open.
 - Keep the first word `error:` the same for every tool, so the system prompt can say "if a result starts with `error:`, fix the call or tell the user".
 - Do not include stack traces, file paths, secrets or internal host names in an error. The model can pass them on to the user.
+
+**Where this template sits in the full request:** these templates are the tool return value, built by your tool code and appended to the transcript as the tool-result message the model reads next. They are not text you write per request. The system prompt needs only one rule, that a result starting with `error:` means fix the call or tell the user, which lets every tool share one error format.
 
 ## 4. Bad -> good
 **Bad (abbreviated, hand-written).** A `search_tickets(status)` tool that returns every matching ticket with its full body, and a bare error:

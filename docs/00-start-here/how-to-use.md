@@ -31,13 +31,13 @@ Follow these steps in order. Each one has a small task, so you learn by doing.
 After this hour, continue with the [curriculum](./curriculum.md). Use the [pattern selector](./pattern-selector.md) when you have a real problem and want to know which technique to try.
 
 ## How a lesson works
-Every lesson has the same ten sections, so you always know where to look.
+Every lesson has the same ten sections, so you always know where to look. Newer lessons also open with two orientation aids: an **In one sentence** takeaway at the very start of section 1, and an **At a glance** table at the top of section 2 (mechanism, inputs, output, when to use, when to skip, cost shape). Read those two first and you often know whether the lesson is for you.
 
 | Section | How to use it |
 |---|---|
-| 1. Why it matters for agents | Read first. Decide whether you need it now. |
-| 2. The technique | The idea, when to use it and when not to. |
-| 3. Template | Copy it. The same templates are collected in [`templates/`](../../templates/README.md). |
+| 1. Why it matters for agents | Read the **In one sentence** line first. Decide whether you need it now. |
+| 2. The technique | Start with the **At a glance** table, then read the idea, when to use it and when not to. |
+| 3. Template | Copy it, then read the **Where this template sits** note to see which part of the full request it fills. The same templates are collected in [`templates/`](../../templates/README.md). |
 | 4. Bad -> good | Try the bad prompt, then the good one. Results shown as "illustrative" are hand-written examples, not real model output. |
 | 5. Token and cost impact | Numbers come from the tools in this repository and are labeled **approx.** or **real**. |
 | 6. Agentic twist | What changes inside a tool loop, with memory, or with several agents. Read this before you build. |

@@ -1,9 +1,24 @@
 # Persona and audience persona -> agent role
 
 ## 1. Why it matters for agents
+
+**In one sentence:** name a plain job for the agent and describe the reader by what they know and need, because personas steer tone and depth but add no knowledge and no authority.
+
 A persona tells the model who is speaking. An audience persona tells it who is reading. Together they set tone, scope and level of detail without a long list of rules. In a chat, you can retype them whenever the answer drifts. In an agent, they live in the system prompt, which is sent again on every model call of a tool loop. That makes a persona both a steering tool and a recurring cost. It also means a persona is a request, not a permission: naming the agent "the finance administrator" does not give it any access it lacks in code.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Persona (role plus task) and audience persona (reader description) set vocabulary, depth and tone |
+| Inputs | A plain role, a task, and an audience described by knowledge and needs |
+| Output | Answers pitched at the right reader without extra rules |
+| Use when | The same role and reader recur, or answers are right but wrongly pitched |
+| Skip when | The task is mechanical extraction or classification; a persona then adds tokens only |
+| Cost shape | Lives in the cacheable system prompt; keep audience changes in the user message |
+
 There are two related patterns in the course, and agents usually need both.
 
 | Pattern | What you tell the model | Typical wording | What it changes |
@@ -54,6 +69,8 @@ Notes on the placeholders:
 - `{{forbidden_actions}}` and the decline rule: give the model a script for refusing. Without one it improvises.
 - `{{vocabulary_rule}}`: for example "Avoid acronyms. Explain a technical term in a few words."
 - Keep per-request facts (names, dates, ticket IDs) out of this block so the system prompt stays stable and reusable. See [reuse](../06-small-prompts-and-cost/b-reuse.md).
+
+**Where this template sits in the full request:** the chat version is a one-off user message for ad-hoc chats. The agent version forms the first block of the system prompt, ahead of rules, procedures and tool contracts, and stays in the cacheable prefix. When the audience changes per request, pass the audience line in the user message and keep the persona block fixed.
 
 ## 4. Bad -> good
 **Bad:**

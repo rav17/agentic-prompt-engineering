@@ -1,9 +1,24 @@
 # ReAct: the tool-calling loop
 
 ## 1. Why it matters for agents
+
+**In one sentence:** the model writes Think and Action, your application alone writes Result, and code enforces the stop rule, iteration cap and failed-call steering.
+
 Every tool-using agent runs this loop: the model decides what it needs, asks for a tool, the application runs the tool, and the model reads the result and decides again. ReAct (Reason + Act) is the original name for that loop. Frameworks such as Strands and LangChain now run it for you, but you still write the parts that decide whether it works: the tool list, the stop rule, and what happens when a tool fails.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A loop of model-chosen tool calls, with real results appended by the application |
+| Inputs | A task, a concise tool list with one worked example, and limits in code |
+| Output | A final answer grounded in real tool results, or a bounded stop |
+| Use when | The next step depends on live data the model cannot know |
+| Skip when | One prompt with the needed context already answers; each iteration is a full call |
+| Cost shape | Every iteration resends the growing transcript; cap actions and trim tool results |
+
 The model alternates three kinds of output:
 
 | Step | Who produces it | What it is |
@@ -63,6 +78,8 @@ Three details are easy to miss:
 - **Say who writes `Result`.** Without that line, models sometimes continue past the action and invent one.
 - **Include one complete example.** The model copies its exact format (`tool[argument]`, one action per step).
 - **State the limit in the prompt and enforce it in code.** The prompt line guides the model. The code guarantees the stop.
+
+**Where this template sits in the full request:** it is the entire system prompt of a hand-built text loop. The tool list rides in the request's tool configuration, each turn's transcript grows in the `messages`, and the application appends every real `Result`. Frameworks such as Strands and LangChain take this text as the agent's `system_prompt` parameter and run the loop for you; the placement of the text is the same.
 
 ## 4. Bad -> good
 **Bad:**

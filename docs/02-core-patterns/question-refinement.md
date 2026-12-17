@@ -1,9 +1,24 @@
 # Question refinement -> clarify before acting
 
 ## 1. Why it matters for agents
+
+**In one sentence:** before acting on a vague request, have the model show a refined version with its assumptions, and ask one question only when an assumption could change the result.
+
 People ask vague questions, and agents act on them. A vague request sent to a search tool returns noise, and a vague request sent to a write tool can change the wrong thing. Question refinement adds a small step before the work starts: the model restates the request as a specific one, lists what it had to assume, and checks with the user when an assumption could change the answer. In an agent this is a cheap place to catch a bad request, before tool calls, retrieved context and answer tokens have been spent on it.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Rewrite the request, list every added assumption, then either ask one question or proceed |
+| Inputs | The user's request and the context the agent is allowed to use |
+| Output | Original, Refined, Assumptions and at most one question |
+| Use when | Requests are short or ambiguous and a wrong guess costs a tool call or an undone action |
+| Skip when | The request is already specific, or the action is cheap to undo |
+| Cost shape | One extra turn only for vague requests; the block rides in the prompt on every call |
+
 The course pattern has two statements. First: from now on, when I ask a question, suggest a better version of it. Second, and optional: ask me whether I want to use the better version instead.
 
 **Start with a simple chat case.** A user types "How do I get better at presenting?" With the pattern in place, the model replies with a sharper question, such as "How can I reduce nervousness and keep a 10-minute internal talk to time?", and asks whether to use it. The user either accepts, edits it, or says "no, I meant slides, not speaking". The user stays in control of what is being asked.
@@ -68,6 +83,8 @@ Notes on the placeholders:
 - `{{allowed_context}}`: the profile fields or session facts the agent may use to fill gaps. Anything else must be an assumption.
 - `{{max_refinements}}`: set it to 1. A model that refines its own refinement can loop.
 - The "never add numbers" line protects against a refined question that quietly contains an invented limit or date.
+
+**Where this template sits in the full request:** the chat version is a one-off user message in a chat tool. The agent version is a block in the system prompt that applies before any search or tool call for the named request type, with the user request arriving afterwards in the user message. A refine-first design can also be a separate small call ahead of the main agent; the block is then that call system prompt, and only the refined request is passed on.
 
 ## 4. Bad -> good
 **Bad:**

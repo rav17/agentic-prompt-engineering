@@ -1,9 +1,22 @@
 # Self-consistency: vote across several samples
 
 ## 1. Why it matters for agents
+**In one sentence:** send the same prompt a few times, count the short final answers in code, use the majority and treat disagreement as a reason to stop.
+
 A model that answers the same question several times can give different answers, especially on multi-step reasoning. Self-consistency uses that. Ask N times, take the most common answer, and treat disagreement as a warning. For an agent, the useful output is often not the answer alone but the agreement: unanimous samples can proceed, while split samples go to a person or a tool. It is an expensive control, because it multiplies the cost of a step by N, so it belongs on the few decisions where a wrong answer is costly.
 
 ## 2. The technique
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Send one prompt N times with sampling on, then count and pick the most common final answer |
+| Inputs | A task whose answer is short and exactly comparable: a number, a label or an enum value |
+| Output | The winning answer plus an agreement signal; a tie or low agreement means abstain |
+| Use when | A wrong answer costs more than N calls, and answers genuinely differ across samples |
+| Skip when | The answer is free text, a tool or code check can verify it, or errors are systematic |
+| Cost shape | N calls instead of 1, and every sample must be free of side effects |
+
 Self-consistency is a decoding strategy proposed as a replacement for taking a single greedy chain-of-thought answer. It samples a set of diverse reasoning paths and then selects the answer that is most consistent across them. The idea is that a hard reasoning problem usually has several ways to think it through that arrive at the same correct answer ([Wang et al., 2022](https://arxiv.org/abs/2203.11171)). The authors report gains on arithmetic and commonsense benchmarks, for example +17.9% on GSM8K for the models they tested. Those results are from older models and benchmarks. Measure it on your own task and model before assuming a gain.
 
 The steps for an agent:
@@ -71,6 +84,8 @@ Notes on the placeholders:
 - `{{min_agreement}}`: tune it on labeled cases. Do not copy a value from elsewhere.
 - `{{normalization_rules}}`: for example lowercase labels, strip currency symbols and commas, round to 2 decimals.
 - Allow `unknown`. A model forced to answer will guess, and the guesses may agree for the wrong reason.
+
+**Where this template sits in the full request:** the sampling prompt is a complete user message, with role rules in the system prompt, and your code sends the same bytes N times. The voting-rules block is not prompt text at all; it specifies the application code that extracts, counts and decides. Because every sample sends identical bytes, a stable system prompt in front of it stays cache-friendly.
 
 ## 4. Bad -> good
 **Bad** (one sample, no way to see disagreement):

@@ -26,6 +26,7 @@ CASE_DOCS = {
     "travel": "10-case-studies/04-travel-booking.md",
     "sre": "10-case-studies/05-sre-incident-response.md",
     "policy_qa": "10-case-studies/06-policy-qa.md",
+    "selfheal": "10-case-studies/07-devops-self-healing.md",
 }
 # Pages allowed to quote prices, with the reason. Everything else must stay free of dollar figures.
 PRICE_DOCS = {

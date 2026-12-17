@@ -34,6 +34,7 @@ Plain-language definitions of the terms the lessons use, in alphabetical order. 
 | **Inference parameters** | Settings such as temperature, top-p, maximum output tokens and stop sequences. | [Inference parameters](../01-foundations/inference-parameters.md) |
 | **Inference profile** | A Bedrock resource that routes a model request, for example across Regions. Model IDs often need one. | [Models](./models.md) |
 | **Insight (AgentCore)** | A recurring failure pattern found in live or batch evaluation, with root causes and sample sessions. | [Optimization loop](../07-aws/agentcore-optimization/01-optimization-loop.md) |
+| **Least-to-most** | Reducing a task to ordered subquestions and solving them one at a time, feeding each answer to the next solve call. | [Least-to-most](../03-reasoning-and-acting/least-to-most.md) |
 | **LLM-as-judge** | Using a model to score another model's output against a rubric. Check its scores against human labels. | [LLM-as-judge](../09-evaluation-and-safety/01-llm-as-judge.md) |
 | **MCP (Model Context Protocol)** | An open protocol for connecting tools and data sources to models. | [Gateway and Harness](../07-aws/agentcore-gateway-harness/01-gateway-and-harness.md) |
 | **Meta-prompting** | Asking a model to critique or rewrite a prompt. Treat the result as a candidate and test it. | [Prompt iteration loop](../09-evaluation-and-safety/07-prompt-iteration-loop.md) |
@@ -63,6 +64,7 @@ Plain-language definitions of the terms the lessons use, in alphabetical order. 
 | **Tool definition** | The name, description and input schema the model reads to decide whether to call a tool. | [Tool descriptions](../04-agentic-prompt-design/tool-descriptions.md) |
 | **Tool result** | Data returned to an agent after an application or service executes a tool call. Treat it as untrusted input. | [Tool results](../04-agentic-prompt-design/tool-results-pagination-errors.md) |
 | **Trajectory** | The ordered list of tool calls an agent made in a session. Evaluators can compare it with an expected order. | [AgentCore Evaluations](../07-aws/agentcore-evaluations/01-evaluations.md) |
+| **Tree of thoughts (ToT)** | Search over intermediate steps with candidate generation, evaluation and backtracking, with the search loop owned by code. Experimental for agents. | [Tree of thoughts](../03-reasoning-and-acting/tree-of-thought.md) |
 | **TTL (cache)** | How long a cached prefix stays available. | [Prompt caching](../07-aws/bedrock/02-prompt-caching.md) |
 | **Zero-shot** | A prompt with instructions and no examples. | [Zero, one and few shot](../03-reasoning-and-acting/zero-one-few-shot.md) |
 

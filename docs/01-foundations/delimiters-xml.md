@@ -1,9 +1,24 @@
 # Delimiters and XML tags: keep instructions and data apart
 
 ## 1. Why it matters for agents
+
+**In one sentence:** wrap each kind of content in its own consistently named block, add a random per-request salt to the tag around outside text, and treat delimiters as a clarity aid and not a security boundary.
+
 An agent's prompt is a mixture: your rules, retrieved documents, tool results, memory and the user's request. To the model it all arrives as one stream of text. If you do not mark where each part starts and ends, the model has to guess which sentences are instructions and which are data to read. Wrong guesses cause quiet failures such as summarizing the wrong part, or obeying a sentence inside a web page. Delimiters are cheap, but they are a clarity tool, not a security boundary.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Named blocks (XML-style tags or headings) separate rules, context, data and the question; blocks that hold outside text carry a random salt in the tag name |
+| Inputs | The parts of the prompt, and which of them come from outside your control |
+| Output | A prompt the model can parse unambiguously, with outside text clearly marked as data |
+| Use when | The prompt mixes several kinds of content, or any content comes from an outside source |
+| Skip when | The prompt is one short sentence; tags add tokens and no clarity |
+| Cost shape | A few tokens per block; the wrapped text, not the tags, is the real cost |
+
 A **delimiter** is a marker that shows where one part of a prompt ends and the next begins. Common choices are Markdown headings (`## Rules`), triple backticks, and XML-style tags such as `<rules>...</rules>`. "XML-style" means you write the tags yourself. The model does not need a valid XML document. It only needs the markers to be consistent.
 
 Anthropic's prompting guide recommends giving each type of content its own tag (for example `<instructions>`, `<context>`, `<input>`), using the same tag names every time, and nesting tags when content has a natural hierarchy. The Amazon Nova guide says Nova models can pay close attention to sections that have clear delimiters, whether Markdown, XML or another structure, and shows referring to a section by name in the instructions. The practice works across model families. The exact style (`<tag>` or `##Name##`) matters less than being consistent.
@@ -47,6 +62,8 @@ Notes on the placeholders:
 - `{{label}}`: lowercase letters only (`email`, `page`, `tool_result`). Use the same label names in every prompt.
 - `{{what_to_do_if_it_contains_instructions}}`: choose a visible behavior, such as "mention it in one line at the end". Silent ignoring hides attacks from you.
 - Keep the question last, and say what to answer when the data does not contain the answer.
+
+**Where this template sits in the full request:** the `<instructions>` block, the `<context>` block and the rule that outside text is data belong in the system prompt, while the salted data block and the `<question>` form the latest user message. The application generates the salt for every request, so the tag name changes on each call. Keep the sentence that names the salted tag in the user message, and keep only salt-free rules in the cached system prompt so the prefix stays byte-identical.
 
 ## 4. Bad -> good
 **Bad:**
