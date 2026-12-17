@@ -1,9 +1,24 @@
 # Few-shot examples for tool use
 
 ## 1. Why it matters for agents
+
+**In one sentence:** show a handful of Situation and Action examples that cover tool calls, ask-the-user and no-tool cases, so the model learns when to call what.
+
 A tool description says what a tool does. It rarely shows when to pick it, what a good argument looks like, or when to skip tools and ask the user. A few short examples show all three at once. When an agent keeps choosing the wrong tool or formatting an argument badly, examples are often the cheapest fix, because you change the prompt and not the model. The cost is that every example is re-sent on every loop iteration, so each one has to earn its place.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Worked examples of the decision, from a situation to one action |
+| Inputs | A closed list of allowed actions and examples that cover the decision space |
+| Output | One action per step, in the listed format |
+| Use when | The model picks the wrong tool, mis-shapes arguments or never stops to ask |
+| Skip when | A clearer tool description fixes the problem |
+| Cost shape | Examples are re-sent on every loop iteration, so each must earn its place |
+
 Few-shot prompting means showing the model worked examples inside the prompt, then giving it a new case. The course covers three forms, and each one maps to an agent need:
 
 | Form | Example shape | Agent use |
@@ -76,6 +91,8 @@ Notes on the placeholders:
 - Examples 3 and 4: keep at least one "no tool" and one "ask first" case. Without them the examples teach "always call a tool".
 - Argument values: use fictional ids. Real customer data in a prompt is data you must protect.
 - Order: put the stable text first (tools, rules, examples) and the new situation last. That keeps the prefix cacheable.
+
+**Where this template sits in the full request:** the agent version is a block in the system prompt, placed after the tool list and before the new situation; the chat version is a single user message. If an example matters for only one tool, it can move into that tool description instead. Keep the tools and examples at the front and the new situation last so the prefix stays cacheable.
 
 ## 4. Bad -> good
 **Bad** (no examples, vague labels, one tool shown):

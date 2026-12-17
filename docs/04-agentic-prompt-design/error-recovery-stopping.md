@@ -1,9 +1,24 @@
 # Error recovery and stopping rules
 
 ## 1. Why it matters for agents
+
+**In one sentence:** let code retry transient failures and enforce hard limits, let the model fix only fixable errors, and make every stop end with a plain report.
+
 A tool loop that cannot stop is the most expensive bug an agent can have. Each extra iteration is another model call that re-sends the system prompt, the tool definitions and the whole growing transcript. A model that is told "keep trying until it works" will often repeat the same failing call, or try increasingly odd variations of it. Good recovery has two sides. The model needs clear errors so it can fix what is fixable. The application needs hard limits so that what is not fixable ends quickly, safely and with an honest report.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Failure types mapped to who handles them, plus limits in code (iteration cap, retry budget, repeated-call detector) |
+| Inputs | Error types, the limits and an escalation target |
+| Output | A corrected call, a bounded stop and a report of what was and was not done |
+| Use when | Every loop that calls tools |
+| Skip when | Never skip the limits; keep only the prompt part short |
+| Cost shape | A runaway loop costs more than linearly, because every call resends the growing transcript |
+
 Sort failures by what should happen next. Then enforce the limits in code, and use the prompt to steer the model within them.
 
 | Failure type | Example | Who handles it | What happens |
@@ -70,6 +85,8 @@ Notes on the placeholders:
 - `{{max_same_errors}}`: 2 or 3 is usual. Tune it against your test cases.
 - `{{escalation_target}}`: decide who receives a stopped run, or stopped runs vanish.
 - Choose `max_iterations` from your longest legitimate task plus some headroom. Look at traces, not guesses.
+
+**Where this template sits in the full request:** the recovery block is a section of the system prompt, after the procedure and before the output rules, and the limits table is code next to the loop. The model sees only the effects of those limits: steering error results and stop warnings. Keep the call cap in the prompt equal to or lower than the cap in code.
 
 ## 4. Bad -> good
 **Bad:**

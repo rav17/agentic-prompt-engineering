@@ -1,9 +1,24 @@
 # Writing tool descriptions
 
 ## 1. Why it matters for agents
+
+**In one sentence:** describe each tool as you would hand it to a new teammate, with its purpose, when and when not to use it, its effect, argument formats, return size and errors, and give each tool one job.
+
 The model never sees your tool code. It sees a name, a description and an argument schema, and nothing else. From those it decides whether to call a tool, which one, and with what arguments. A vague description produces wrong calls, repeated calls and calls to the wrong tool. Anthropic's engineering team reports that small refinements to tool descriptions can change results a lot, so this text deserves the same care as the system prompt. It is also sent on every model call, so it has a cost.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A name, purpose, use-when and do-not-use-when, effect, arguments, returns and errors for each tool |
+| Inputs | The tool boundary, the formats it expects and the neighbors it could be confused with |
+| Output | Correct tool choice and well-formed arguments |
+| Use when | A tool has side effects, a similar neighbor or a formatted identifier |
+| Skip when | The tool is one obvious read with one argument; one line is enough |
+| Cost shape | Sent on every call, so remove a tool before trimming its description |
+
 Write each description as if explaining the tool to a new teammate who cannot see the code. Make explicit what you would otherwise assume: formats, units, which identifier to use, and what the tool does not do.
 
 **What a good description contains**
@@ -48,6 +63,8 @@ Notes on the placeholders:
 - `{{confirmation_rule}}`: write what the model should do when the application blocks the call, for example "If the result says the call needs confirmation, tell the user and stop." Also enforce it in code. See [human confirmation](./human-confirmation.md).
 - `{{how_to_get_more_or_narrow}}`: name the cursor or filter argument.
 - Drop any line that has nothing useful to say. An empty "Errors:" line costs tokens and teaches nothing.
+
+**Where this template sits in the full request:** each filled-in description belongs in the tool configuration of the request (the tool spec description and its input schema), not in the system prompt, and it is sent with every call that offers the tool. Keep descriptions static and free of user data so they stay in the cacheable prefix, and put a rule that spans several tools in the system prompt once.
 
 ## 4. Bad -> good
 **Bad (three tools):**

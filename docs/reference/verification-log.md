@@ -303,3 +303,78 @@ Notes on the Price List data:
 | Strands session manager: query from the latest user text, parallel per-namespace retrieval, score filter, one block prepended to the latest user message, tag from `context_tag` (default `user_context`), errors logged not raised | introspect (`bedrock-agentcore` 1.30.0 source) and run (offline demo) | Documented. |
 | Gateway `agentcore-memory` connector: an `http` connector target, supported operations, Cedar action IDs, JWT inbound implies `GATEWAY_IAM_ROLE`, caller-scoped IAM rules not evaluated in that mode, batch operations not governable, `aws:SourceArn` resource policy | doc | Documented. Not run live. This corrects an earlier answer in this session that said Gateway had no Memory target. |
 
+
+## Reasoning-family completion and assessment refresh (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Least-to-most prompting coverage | repo grep before the change | Zero matches for "least-to-most" in `docs/`; the technique was missing. Added `docs/03-reasoning-and-acting/least-to-most.md` with decompose/solve templates, a runnable ladder validator and in-order solver, cost analysis, pitfalls and a scenario quiz |
+| Tree-of-thoughts coverage | repo grep before the change | Zero matches for "tree-of-thought"; only self-consistency and reflection covered search-adjacent ideas. Added `docs/03-reasoning-and-acting/tree-of-thought.md`, labeled experimental, teaching code-owned bounded search with generator/evaluator prompts |
+| Least-to-most paper | fetch (arXiv 2205.10625 abstract) | Confirmed title, authors, the harder-than-exemplar motivation, the reduce-then-solve strategy, and the reported SCAN result (at least 99% with 14 exemplars vs 16% chain-of-thought on the tested model). Quoted as the paper's claim |
+| Tree-of-thoughts paper | fetch (arXiv 2305.10601 abstract) | Confirmed title, authors, the exploration/lookahead/backtracking framing, the three benchmark tasks, and the reported Game of 24 result (74% vs 4% for chain-of-thought promptings on the tested model). Quoted as the paper's claim |
+| Runnable snippets in the two new lessons | run (repository virtual environment) | Least-to-most validator/solver printed `[]`, the restatement error for a truncated ladder, and the five resolved rungs. Tree-of-thoughts budgeted DFS printed `easy: ('(((2+6)+8)+8)', 4)`, `needs subtraction and multiplication: ('(((4+7)-8)*8)', 11)`, and `(None, 6)` at a 5-node budget |
+| Token tables in the two new lessons | offline, `tools.tokens` approx. | Counts computed from the exact prompt blocks in each lesson (for example decompose template 128, filled 152; generator template 113, filled 152) |
+| Curriculum, glossary, pattern selector, templates | edit + regenerate | Module 03 now lists 11 lessons including both new ones; two glossary entries added; two pattern-selector rows added; `python -m tools.templates` wrote 40 files including the two new template pages |
+| Repository assessment and root README | write | `docs/reference/REPOSITORY_ASSESSMENT.md` records coverage, the deliverable mapping, `CapstoneDeploy/` audit findings (no secrets found; account and Cognito identifiers present; npm audit reports 6 moderate and 4 high) and roadmap items R1-R6. The workspace root gained an orienting README |
+| Ruff after the additions | run | `ruff check` and `ruff format --check` clean over tools, evals, tests and examples |
+| Full suite after the additions | run | Exit 0 offline in the repository virtual environment; 1,532 tests collected, all passing. Doc-link coverage now includes the three new Markdown files |
+
+## Seventh case study: DevOps self-healing (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Case-study prompt parity, ledger parity and price parity for the new case | edit + test | Added `evals/prompts/case_studies/selfheal_{naive,optimized}.md`, `evals/datasets/case_studies/selfheal.jsonl`, `examples/case_studies/selfheal_{naive,optimized}.yaml` and `docs/10-case-studies/07-devops-self-healing.md`; registered `selfheal` in `tests/test_case_studies.py`, `tests/test_case_study_prompts.py`, `tests/test_case_study_ledgers.py` and `tests/test_doc_prices.py` |
+| Self-healing offline eval | run | `python -m evals.run_evals` over both variants on the new dataset: 3/3 passing for both (100%), offline replay mode; the optimized variant's summed input is higher (489 vs 435 approx. tokens across cases) because its stage-contract system prompt is longer, and the page states that trade |
+| Self-healing token ledgers | run | `python -m tools.token_budget` on both specs; section counts match the page table exactly (naive system 117, tools 90, memory 24, history 44, retrieved 30, user 21, input 326, output 220; optimized 135, 50, 26, 22, 25, 21, input 279, output 64) |
+| Self-healing cost figures | run | `tools.cost_model.bedrock_cost` at the 2026-12-12 snapshot: $0.002852 naive and $0.001198 optimized per representative call, both quoted on the page with the snapshot date |
+| CONTRIBUTING template guidance | edit | Documents the case-study ten-section template and the optional At-a-glance opener for scanability; lesson and case heading orders stay enforced by the structure test |
+
+## OWASP primary verification and Nova multimodal guidance (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Live AWS testing | decision | Skipped by the repository owner on 2026-12-18. Open questions Q1-Q4 remain open and every ledger keeps its approx. label; no live claim was added |
+| OWASP LLM01:2025 Prompt Injection | fetch | Confirmed the 2025 edition numbering of the first entry plus direct and indirect injection definitions and the mitigation list. The risk map now cites this primary page instead of relying on the secondary source for 2025 ordering |
+| OWASP bare-number entry pages (LLM07, LLM10) | fetch | Confirmed these URLs serve the 2023-24 edition (Insecure Plugin Design; Model Theft), so a number on OWASP's own site varies by URL. Recorded in the risk map as a numbering-varies warning |
+| Reported OWASP 2026 edition | fetch attempt | OWASP pages still did not serve a 2026 list; Q14 stays partly open and the risk map keeps the 2026 details marked unverified |
+| Amazon Nova vision prompting pages (vision understanding best practices; vision prompting techniques) | fetch | Confirmed media-before-text placement with numbered label text blocks, persona-only system prompts with task instructions in the user prompt and the long-media caution, few-shot image exemplars after the media, the 25 MB base64 payload limit with S3 URIs, image formats, the video format and codec table with the three_gp value and Content-Type rule, 1 FPS sampling with the 960-frame rule (Lite/Pro past 16 minutes) and 3,200-frame limit (Premier), 0 to 1,000 bounding boxes, and temperature 0 with topK 1 as starting inference settings |
+| Amazon Nova 2 multimodal prompting page | fetch | Confirmed user-prompt-last content order with label text blocks, optional persona-only system prompts, OCR, key-information-extraction, object-detection, video summary, captioning, timestamp and classification templates with per-task inference settings and reasoning guidance, and the 0 to 1,000 coordinate space with remap code |
+| Multimodal lesson update | edit | Added a Nova specifics section, Nova watch-for entries in the block table, two Nova pitfalls, and the fetched Nova source lines; Q18 marked resolved. No runnable example was changed, and the Anthropic visual-token formula stays labeled as Anthropic's |
+| Suite after these doc edits | run | Full offline pytest exit 0; ruff clean (unchanged code paths) |
+
+## Lesson Template v2 (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Template feasibility | read tests | Confirmed the ten numbered sections and their keyword-bearing titles are enforced by `tests/test_lesson_structure.py`, section 3 must remain the template source for `tools/templates.py`, and only how-to/reference pages may deviate. A new heading set would require editing tests and migrating every lesson; v2 standardizes internals instead |
+| Template v2 spec | edit | `CONTRIBUTING.md` now specifies the per-section internal structure (In-one-sentence takeaway, At a glance table, What-changed list, snippet labeling, one-line pitfalls) while keeping the enforced skeleton |
+| Learner guidance | edit | `docs/00-start-here/how-to-use.md` teaches the two orientation aids in its "How a lesson works" table |
+| Reference retrofit | edit | The self-consistency lesson gained the In-one-sentence line and the At a glance table; its headings, section 3 templates, runnable snippets and quiz are unchanged |
+| Gates after the template change | run | Full offline pytest exit 0 and ruff clean after the edits |
+
+## Template v2 foundation retrofit (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Ten foundation lessons retrofitted | edit | Added the In-one-sentence takeaway and a lesson-specific At a glance table to clarity-and-rules, roles-system-prompts, output-control, uncertainty-and-grounding, inference-parameters, persona-audience-persona, flipped-interaction, chain-of-thought, react-tool-loop and routing. Each table's rows were derived from that lesson's own mechanics read beforehand; no generic filler was inserted |
+| Untouched invariants | check | Section numbering and keyword-bearing titles unchanged; Section 3 template blocks unchanged (templates/ regenerated output therefore unchanged); runnable snippets and quizzes unchanged |
+| Gates after the retrofit | run | Full offline pytest exit 0 and ruff clean |
+
+## Template v2 section-3 placement notes (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Placement-note requirement | edit | CONTRIBUTING Template v2 item 3 now requires a Where-this-template-sits note stating the request part, its neighbours and one prefix or caching consequence |
+| Eleven v2 lessons | edit | Tailored placement notes added to clarity-and-rules, roles-system-prompts, output-control, uncertainty-and-grounding, inference-parameters, persona-audience-persona, flipped-interaction, chain-of-thought, react-tool-loop, routing and self-consistency; each note was written from that lesson's own request anatomy |
+| Learner guidance | edit | how-to-use.md section 3 row now tells learners to read the placement note before copying a template |
+| Invariants and gates | check and run | Headings, Section 3 fenced template blocks, snippets and quizzes unchanged (template extraction is untouched); full offline pytest exit 0 and ruff clean after the change |
+
+## Template v2 sweep across modules 01 to 05 (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Remaining 28 lessons | edit | Added the In-one-sentence takeaway, a lesson-specific At a glance table and a tailored Where-this-template-sits note to every lesson in modules 01 to 05 that lacked them (2 in Module 01, 5 in Module 02, 7 in Module 03, 8 in Module 04, 6 in Module 05). Each lesson was read first, so the rows and notes name its real mechanics and request placement |
+| Defects in earlier retrofits | fix | The takeaway line and the At a glance table touched the following paragraph (Markdown merges them), and a few doubled apostrophes from single-quoted PowerShell here-strings appeared in inference-parameters and this log. Both were repaired |
+| Judge bridge lesson | fix | Five unfilled `[[...]]` token placeholders were replaced with counts computed by `tools.tokens.approx_tokens` from the lesson's own blocks (22, 250, 35, 250 and 500 approx.) |
+| Guard test | edit | `tests/test_lesson_v2.py` checks all three pieces and the blank-line spacing for every lesson in modules 01 to 05 |
+
+## Incident: three documentation files deleted and restored (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Cause | review | A helper function in a maintenance script was named `Rd`. In PowerShell `rd` is a built-in alias for `Remove-Item`, and aliases outrank functions, so three read calls deleted `CONTRIBUTING.md`, `CHANGELOG.md` and `docs/reference/REPOSITORY_ASSESSMENT.md` instead of reading them |
+| Detection | run | The script's follow-on errors (missing paths, null reads) exposed it, and `git status` showed two tracked deletions |
+| Recovery | git and rewrite | `CONTRIBUTING.md` and `CHANGELOG.md` were restored from the committed baseline with `git restore`, then this session's edits were reapplied (Template v2 spec, case-study paragraph, and every changelog bullet). `REPOSITORY_ASSESSMENT.md` had never been committed, so it was rebuilt from the content and edits recorded earlier in this session. No other file was affected: `git status` listed no other deletions |
+| Prevention | practice | Helper functions in maintenance scripts now use verb-noun names that cannot collide with aliases, and destructive-looking names are avoided. The full suite below re-verifies the restored files through the link, structure and template tests |

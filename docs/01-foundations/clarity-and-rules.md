@@ -1,9 +1,24 @@
 # Clarity and rules: say exactly what you want
 
 ## 1. Why it matters for agents
+
+**In one sentence:** write instructions that answer who reads the output, the goal, the limits, the allowed source and the fallback when stuck, because the model fills every gap you leave with a plausible guess.
+
 An agent runs unattended. Nobody is there to say "I meant the other order" in the middle of a tool loop, so every gap in your instructions becomes a guess, and a guess can become a wrong tool call. The instructions also travel with every model call, which means a vague rule is paid for many times and still fails. Clear rules are the cheapest control you have. They are not a security control, though: a rule in a prompt guides the model, and only code can enforce a limit.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Numbered, specific rules with reasons and exact limits replace vague adjectives |
+| Inputs | The task, the reader, and what to do when information is missing |
+| Output | Instructions the model can follow the same way on every call |
+| Use when | The model repeats the same mistake, or the prompt runs many times |
+| Skip when | Code can enforce the limit (length caps, tool permissions) instead |
+| Cost shape | Rules ride in the prompt prefix on every call; cut overlapping rules |
+
 A **prompt** is the text you send to a model. The model knows nothing about your company, your reader or what "short" means to you. It fills those gaps with the most common pattern it has seen. The course shows the same effect from another side: the same input can give different outputs, and specific wording narrows the range of outputs you get. Clear instructions are how you narrow it.
 
 A clear instruction answers five questions.
@@ -56,6 +71,8 @@ Notes on the placeholders:
 - `{{rule_that_names_a_tool_or_source}}`: use the exact tool name from the tool list. A rule that names a tool the agent does not have causes failed calls.
 - `{{what_to_do_instead_of_guessing}}`: always fill this in. It is the "stuck" rule.
 - Keep the changing parts (the customer's email, today's date) out of this block. Put them in the user message, so the system prompt stays identical on every call.
+
+**Where this template sits in the full request:** this block is the instruction core of the agent's system prompt. It goes after the role line and before any procedure or tool-contract blocks the agent also carries; everything the user asks arrives later, in the user message, which is why the template holds no dates, names or IDs. Because the block stays byte-identical on every call, it can sit inside the cacheable prefix, and any per-request value placed here would cause a cache miss on every turn.
 
 ## 4. Bad -> good
 **Bad:**

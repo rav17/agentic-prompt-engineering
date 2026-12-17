@@ -1,9 +1,24 @@
 # Introducing new information -> ground in context
 
 ## 1. Why it matters for agents
+
+**In one sentence:** put the facts and the unusual rules the model cannot know into the prompt as labeled data, select only what fits the budget, and allow an answer of "I don't know".
+
 A model only knows what was in its training data and what is in the current request. It does not know your policies, your customer's order, or anything that happened after it was trained. To get a correct answer about those things you must put the information into the request. For an agent this is the core problem of context: deciding what information to bring in, how much, and from where, while the window and the budget are both limited.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Supply source text and local rules before the question, and quote what the answer relies on |
+| Inputs | The information, its exceptions and a context budget |
+| Output | An answer grounded in the supplied text, or an explicit "I don't know" |
+| Use when | The answer depends on data or rules the model cannot have seen |
+| Skip when | The model already knows the answer, or the question is generic |
+| Cost shape | Everything pasted is re-sent on every call, so select or summarize for the task |
+
 Put the information the model lacks into the prompt, then ask your question. No retraining is involved. The course gives a simple example: asked "how many birds are outside my house?", a model has no way to know. Given monthly bird counts in the prompt, it can estimate. Two lessons come from that example:
 
 1. **Give the data.** Anything the model could not have seen (documents, records, numbers) must be in the prompt.
@@ -65,6 +80,8 @@ Notes on the placeholders:
 - **Put the information before the question.** For long inputs, Anthropic's prompting guide advises putting the long documents near the top of the prompt and the query at the end. It gives about 20,000 tokens or more as the case this applies to, and reports up to 30 percent better quality in its own tests (a vendor claim, so check it on your task). For a short passage like the one in this example, order matters much less.
 - **Tag and label the source.** See [delimiters and XML tags](../01-foundations/delimiters-xml.md).
 - **Allow "I don't know".** Without it, the model fills gaps. See [uncertainty and grounding](../01-foundations/uncertainty-and-grounding.md).
+
+**Where this template sits in the full request:** the chat version is a single user message with the information first and the question last. The agent version splits across the request: the rules and the tag convention sit in the stable system prompt, and the changing passages and the question sit in the user message after the cache boundary.
 
 ## 4. Bad -> good
 **Bad:**

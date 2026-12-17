@@ -1,9 +1,24 @@
 # Uncertainty and grounding: let the model say "I don't know"
 
 ## 1. Why it matters for agents
+
+**In one sentence:** restrict answers to supplied evidence, require supporting quotes first, name a `not_found` exit, and verify quotes in code.
+
 A language model writes the most likely next words. It does not look up facts, and it has no built-in signal that says "I am guessing". When the answer is missing from the text it was given, it can still produce a fluent, confident reply. That reply is called a **hallucination**: text that sounds right but is not supported by the source or by reality. In a chat, a person may catch it. In an agent, nobody is watching. A made-up refund limit becomes a promise to a customer, and a made-up value becomes an argument to a tool. **Grounding** means tying every claim to supplied evidence, and giving the model a safe way out when the evidence is missing. The prompt lowers the risk. Only code can check the evidence.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Source inside tags, use-only-the-source rule, quote-then-answer, named abstention value |
+| Inputs | The passages the answer must come from, and a destination for missing answers |
+| Output | A quoted answer, or an explicit `not_found` the application can route |
+| Use when | Answers come from documents, policies or retrieval and errors are costly |
+| Skip when | The task is open creative work with no source, or it is the only check on a high-stakes answer |
+| Cost shape | Paste only needed passages; quotes and sources are billed again each call |
+
 Start with a simple case. You paste a policy into a chat and ask a question that the policy does not cover. A model told to "be helpful" tends to fill the gap with something plausible. The course makes a related point about randomness: output varies from run to run, so you cannot count on the model to hold back by itself. Instead you give it rules that narrow what it may say.
 
 Grounding has four parts.
@@ -53,6 +68,8 @@ Notes on the placeholders:
 - `{{what_to_do_when_only_part_is_supported}}`: pick one behavior, for example "answer the supported part and say what is missing". If you leave it out, the model decides.
 - `{{next_step_for_missing_answers}}`: name a real destination, such as "ask the user for the document" or "route to finance". An exit with nowhere to go gets ignored.
 - Keep the question last and the changing source inside tags, so the rules stay identical on every call.
+
+**Where this template sits in the full request:** split it across the request. The rules, the audience line and the output schema belong in the stable system prompt; the `<source>` passages and the question form the tail of the latest user message. That split keeps the rules byte-identical for prompt caching and keeps large per-request source text out of the prefix, while the code-side quote verification wraps the model call rather than living in the prompt.
 
 ## 4. Bad -> good
 The policy text used in both prompts:

@@ -14,6 +14,7 @@ CASES = {
     "travel": "04-travel-booking.md",
     "sre": "05-sre-incident-response.md",
     "policy_qa": "06-policy-qa.md",
+    "selfheal": "07-devops-self-healing.md",
 }
 
 

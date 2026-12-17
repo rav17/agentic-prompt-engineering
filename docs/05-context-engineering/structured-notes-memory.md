@@ -1,11 +1,26 @@
 # Structured notes and memory outside the window
 
 ## 1. Why it matters for agents
+
+**In one sentence:** keep a fixed-format note outside the window with provenance on every fact, reload it after a reset, and write to it only through a validated path.
+
 A context window is working memory. It is small, it is re-read on every call, and it resets when you compact, hand off to another agent or start a new session. Anything the agent must still know after that reset needs a place to live outside the window.
 
 Structured notes are that place. The agent writes short, labeled entries (constraints, facts with IDs, decisions, next step) to a file or store, and reloads them when it needs them. A good notes schema is what lets a task survive a context reset, a crash or a long break between sessions.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A notes schema with fixed sections, keyed facts and a size cap, written through validation |
+| Inputs | The goal, constraints in the user's words, facts with sources and the next step |
+| Output | A record that survives compaction, a handoff or a new session |
+| Use when | The task has milestones or spans many calls or sessions |
+| Skip when | The task is short, or a system of record already holds the facts |
+| Cost shape | Structured notes cost more tokens than prose, and in return they can be validated |
+
 Structured note-taking means the agent maintains an explicit record outside the context window, in a fixed format, and pulls it back in later. The format matters more than the medium. Free-form notes are hard to check and tend to lose IDs. Entries with fields can be validated, merged and searched.
 
 **Notes versus related techniques**
@@ -74,6 +89,8 @@ Notes on the placeholders:
 - `{{update_trigger}}`: pick events, such as a decision, a state change or a new constraint, and not "every turn".
 - `{{max_note_tokens}}`: set it in code, with the check that rejects an over-size write.
 - `{{notes_location}}`: a file in a sandbox, a field in graph state, or a memory record. Say which, because permissions differ.
+
+**Where this template sits in the full request:** Part A, the notes schema, is the format of a file or memory record outside the window and not prompt text. When the note is reloaded, it is added to the latest user message or to a fixed block after the stable prefix. Part B, the rules block, belongs in the system prompt, while the notes tool and the write validation are code.
 
 ## 4. Bad -> good
 **Bad:** a diary. This is hand-written to show a common pattern, not model output.

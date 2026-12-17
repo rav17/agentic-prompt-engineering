@@ -3,9 +3,24 @@
 This is a short bridge lesson. The full treatment of rubrics, bias, calibration and offline evaluation is in [LLM-as-judge: use a rubric, not a verdict oracle](../09-evaluation-and-safety/01-llm-as-judge.md). This page covers one use only: a judge that sits **in the agent's path** and decides whether a proposed action goes ahead.
 
 ## 1. Why it matters for agents
+
+**In one sentence:** put a judge in the action path only after code checks, return pass, revise or escalate, and fail closed when the judge itself fails.
+
 Offline evaluation tells you how an agent did last week. A gate decides, right now, whether this reply goes to the customer or this record gets written. The course teaches the same idea in its "grade each other" pattern: grade an output and, if the grade is below a threshold, retry or send it to a person. For agents the useful version has three exits (pass, revise, escalate), runs after cheap rule checks, and fails closed when the judge itself fails.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Hard rules and authorization first, then a judge with a rubric that returns a verdict |
+| Inputs | The task, evidence with IDs, the proposed action and 2 to 4 criteria |
+| Output | `pass`, `revise` or `escalate`, with failed criteria and evidence IDs |
+| Use when | A wrong output is costly and hard to check by rule |
+| Skip when | A rule or a schema can decide |
+| Cost shape | At least one extra model call per gated action; the revise path costs three |
+
 Put the checks in this order. Each step is cheaper and more reliable than the next.
 
 | Step | Checks | Decided by | Can a judge override it? |
@@ -71,6 +86,8 @@ Notes on the placeholders:
 - `{{evidence_items_each_with_an_id}}`: give the judge the same evidence the agent used, with IDs, so it can cite them.
 - Optional: add 2 or 3 graded examples to the judge prompt, as the course pattern does (input, output, explanation, label). Use labels (`pass`, `revise`, `escalate`) in place of numeric grades, and cover each label.
 
+**Where this template sits in the full request:** the judge prompt is its own model call with its own system or user text, separate from the agent, and the verdict policy is application code between the judge and the action. Put the stable rubric first and the changing task, evidence and proposed text last, each tagged as data.
+
 ## 4. Bad -> good
 **Bad:**
 ```text
@@ -118,16 +135,16 @@ Counts use `tools.tokens.approx_tokens` (offline **approx.**, about 4 characters
 
 | Text | Tokens (approx.) |
 |---|---:|
-| Bad: one-line judge prompt | [[BADP]] |
-| Good: filled-in judge prompt (includes evidence and the draft) | [[GOODP]] |
-| Judge verdict JSON (illustrative above) | [[VERDICT]] |
+| Bad: one-line judge prompt | 22 |
+| Good: filled-in judge prompt (includes evidence and the draft) | 250 |
+| Judge verdict JSON (illustrative above) | 35 |
 
 **Every gated action adds at least one model call.** Count the paths:
 
 | Path | Extra model calls | Judge input tokens summed (approx.) |
 |---|---:|---:|
-| Pass on the first judge call | 1 | [[ONE]] |
-| Revise once, then pass | 3 (judge, rewrite, judge) | at least [[TWO]] for the two judge calls, plus the rewrite call |
+| Pass on the first judge call | 1 | 250 |
+| Revise once, then pass | 3 (judge, rewrite, judge) | at least 500 for the two judge calls, plus the rewrite call |
 
 The second path assumes the second judge prompt is about the same size as the first. The rewrite call is an agent call and re-sends the agent's own context, which is not counted here.
 

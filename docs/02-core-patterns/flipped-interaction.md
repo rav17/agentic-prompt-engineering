@@ -1,9 +1,24 @@
 # Flipped interaction -> slot-filling agents
 
 ## 1. Why it matters for agents
+
+**In one sentence:** have the model ask for one missing required fact per turn, while code tracks slot state, validates answers, accepts "I don't know" and stops at a cap.
+
 Usually the user asks and the model answers. In a flipped interaction the model asks and the user answers, until the model has what it needs. Many agent tasks depend on a few facts the user has not given yet: dates for a booking, a device and a start time for a support ticket, a budget for a search. If the agent guesses these, it acts on the wrong facts. If it asks well, it collects them in a few turns. The pattern is simple in chat. In an agent it needs limits written into code, because a model that is told to "keep asking" may ask forever, repeat itself, or declare itself finished too early.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | The model asks; the user answers; code fills, validates or closes each slot |
+| Inputs | A slot list with validators and a stopping condition |
+| Output | Complete, validated facts for the next step - never a guessed value |
+| Use when | Missing details vary by user and wrong guesses cost more than a few turns |
+| Skip when | The facts are fixed and few (use a form), or a tool can look them up |
+| Cost shape | One model call per turn; the cap and slot state live in code |
+
 The course pattern has three statements: I would like you to ask me questions to achieve a goal. Keep asking until a stopping condition is met. Optionally, ask one question at a time (or two), and start with the first one.
 
 **Start with a simple chat case.** "I want to plan a weekly meal plan. Ask me questions until you know my diet, my budget and how much time I have to cook. Ask one question at a time. Ask me the first question." The model asks about the diet, waits for the answer, asks about the budget, and so on, then produces the plan. You did not need to know in advance what to put in the prompt.
@@ -73,6 +88,8 @@ Notes on the placeholders:
 - `{{state}}`: build it in code from the slots, so the model does not have to remember what has been asked. In the runnable example it looks like `filled={...} unknown=[...] open=[...]`.
 - `{{stop_condition}}` and `{{max_questions}}`: use both. The condition ends a good interview, and the cap ends a bad one.
 - `{{next_step}}`: name what happens afterwards so the model does not start it early.
+
+**Where this template sits in the full request:** the agent version is one block inside the system prompt, but `{{state}}` cannot be filled there. The application renders the current slot state into the latest user message, after the cache boundary, on every turn. Everything static - the ask-one-slot rule and the error wording validators return - stays in the cached prefix; only the state text and the user's answers vary.
 
 ## 4. Bad -> good
 **Bad:**

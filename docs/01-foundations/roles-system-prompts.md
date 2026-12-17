@@ -1,9 +1,24 @@
 # Roles and system prompts: set the job once
 
 ## 1. Why it matters for agents
+
+**In one sentence:** the system prompt is the stable job description - role, sources, can and cannot, steps, output - that every model call re-reads, so keep it small, stable and free of secrets.
+
 In an agent, the system prompt is the part of the request that stays the same on every model call. It sets the job, the tools the agent may use, what it must refuse and how it answers. Because it is sent again on every step of a tool loop, a good one saves repeated correction and a bloated one costs tokens each time. It also shapes behavior only by guidance. A system prompt does not give the agent any permission it lacks in code, and it does not stop a determined user from steering the model.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Standing instructions in the system field, sent with every call |
+| Inputs | Role, allowed sources and tools, a refusal path, working steps, reader and format |
+| Output | Consistent tone, scope and behavior across all turns |
+| Use when | The same agent job runs many times |
+| Skip when | The instruction is one-off (put it in the user message) or is a secret |
+| Cost shape | Cached when stable; per-request values belong in the user message |
+
 Most chat APIs separate two kinds of message. The **system prompt** holds standing instructions: who the assistant is, what it may do and how it should answer. The **user message** holds the request of the moment. In the Bedrock Converse API the system prompt has its own `system` field, separate from `messages` (see [Converse and CountTokens](../07-aws/bedrock/01-converse-and-counttokens.md)). The Amazon Nova guide describes the system prompt as the place for a persona, allowed and disallowed content, an output format and guardrails, and says its instructions carry across all user turns.
 
 **The persona pattern.** The course's Persona pattern has two parts: act as a persona X, and perform task Y. The idea is that you know who you would ask (an accountant, a speech pathologist), so you name that person and let the model pick the matching vocabulary, format and priorities. Anthropic's guide says that even a single sentence of role in the system prompt can focus behavior and tone.
@@ -49,6 +64,8 @@ Notes on the placeholders:
 - `{{how_to_decline_and_who_to_refer_to}}`: give the model words to use, such as a team or a form, so it does not invent a policy.
 - The Nova guide also suggests ending with a sentence that tells the model to decline politely when a request conflicts with the system instructions or falls outside scope. Add something like it if users often push on the boundary.
 - Do not put per-request values (names, dates, IDs) here.
+
+**Where this template sits in the full request:** it is the top of the system prompt, in the Converse `system` field, with the conversation's `messages` after it. Longer procedures and tool contracts append below it as further system-prompt blocks. Keep it byte-stable so the prefix can be cached, and move any per-request value into the user message.
 
 ## 4. Bad -> good
 **Bad:**

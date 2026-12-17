@@ -1,9 +1,24 @@
 # Reflection and self-critique
 
 ## 1. Why it matters for agents
+
+**In one sentence:** review a draft against written criteria using the real facts, revise only what failed, and stop after a round cap, with code deciding pass or fail.
+
 Agents write things other people act on: replies, summaries, tool arguments, code. A first draft often has a fixable flaw, such as an invented fact, a missing field or a broken rule. Reflection adds a review step. The model (or a second model, or a plain check in code) tests the draft against stated criteria and the draft is revised if it fails. Done well, it catches flaws before a human or a tool sees them. Done badly, it adds calls, and the model approves its own mistakes.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Generate, critique against criteria, then revise only the failed checks |
+| Inputs | The draft, the facts it may use and 3 to 6 testable criteria |
+| Output | A revised draft, or an escalation after the round cap |
+| Use when | A flaw is costly, the criteria can be written down and a revision can fix it |
+| Skip when | A code check does the job, or the model lacks the knowledge |
+| Cost shape | At least one critic call, plus a reviser call for each failing round |
+
 The loop has three parts: **generate** a draft, **critique** it against explicit criteria, and **revise** only what failed. Stop when the critique passes or a round limit is reached.
 
 Two papers describe versions of it. Self-Refine uses one model as the generator, the feedback provider and the refiner, and reports that outputs improved over one-step generation across seven tasks ([Madaan et al., 2023](https://arxiv.org/abs/2303.17651), abstract). Reflexion has agents reflect in words on feedback from the environment (such as test results) and keep those reflections in memory for later attempts ([Shinn et al., 2023](https://arxiv.org/abs/2303.11366), abstract). In Reflexion, the feedback signal is a main ingredient. That is the practical lesson: **critique works best when it can check something real.**
@@ -69,6 +84,8 @@ Notes on the placeholders:
 - `{{facts}}`: give the critic the same facts the writer had. A critic with no facts cannot catch an invented one.
 - Verdict: ask for per-criterion results and let code compute pass or fail. A model that returns a single "looks good" has little to check.
 - `{{max_rounds}}`: set it, and keep it at 1 or 2.
+
+**Where this template sits in the full request:** the critic prompt is the system or user text of a separate call with a fresh context, the reviser prompt is a second call, and the control rules are code between them. Give the critic the same facts the writer had, in its user message after the stable rubric, because that is what lets it catch an invented fact.
 
 ## 4. Bad -> good
 **Bad:**

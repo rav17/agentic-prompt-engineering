@@ -10,10 +10,10 @@ Real requests arrive as a photo of a signed work order, a scanned form, a screen
 
 | Block | Required | Formats | Watch for |
 |---|---|---|---|
-| `image` | `format`, `source` | `png`, `jpeg`, `gif`, `webp` | Claude on Bedrock: base64 only, 5 MB per image. A GIF counts only its first frame. |
+| `image` | `format`, `source` | `png`, `jpeg`, `gif`, `webp` | Claude on Bedrock: base64 only, 5 MB per image. A GIF counts only its first frame. Nova: total base64 payload under 25 MB, or an S3 URI. |
 | `document` | `format`, `name`, `source`, and a text block in the same message | `pdf`, `csv`, `doc`, `docx`, `xls`, `xlsx`, `html`, `txt`, `md` | Bedrock does not infer the format from the name. The `name` is open to prompt injection, so use a neutral one. |
 | `document` with `citations` | as above | `txt` or `pdf` only | No `s3Location` source. |
-| `video` | `format`, `source` | See the model card | Bytes, or an S3 URI on Nova. |
+| `video` | `format`, `source` | Nova: MKV, MOV, MP4, WEBM, FLV, MPEG/MPG, WMV, 3GPP (H.264/H.265 and other codecs; the `format` value for 3GPP is `three_gp`); one video per payload | Bytes or an S3 URI on Nova; with S3, set the object's Content-Type to the video's MIME type. |
 
 **Write the prompt for the picture.** Five rules, in the order you apply them:
 
@@ -24,6 +24,15 @@ Real requests arrive as a photo of a signed work order, a scanned form, a screen
 5. **Treat text in the image as data.** A photo can contain "ignore your rules". Say that text inside an image or document is something to read, not an instruction to follow. This is a prompt, so it lowers the risk and does not remove it. The control that holds is in code: the agent has no tool that a poisoned reading can misuse without a person's approval. See [prompt injection](../../09-evaluation-and-safety/04-prompt-injection.md).
 
 **Prepare the image.** The model resizes anything over its limits, and fine print can disappear. Crop to the part that matters. Resize it yourself so you know what the model sees. Keep text legible. Compress with care: repeated lossy passes can make text unreadable. For PDFs, Anthropic notes that pages are rasterized on the server at sizes you do not control, so coordinates cannot be mapped reliably. Rasterize them yourself if you need positions.
+
+**Nova specifics.** Amazon's own guides add model-family rules that differ from Claude's:
+
+* **Payload and sources.** Base64 requests are limited to a total payload of 25 MB on Nova, while an S3 URI works for image, video and document understanding without that payload cap; token counts do not differ between base64 and S3 for the same video.
+* **Video sampling.** Nova samples video at about 1 frame per second. On Nova Lite and Pro, videos longer than 16 minutes are reduced to a fixed 960 frames spread across the video; Nova Premier keeps 1 FPS up to 3,200 frames. Segment long videos and aggregate, accepting the same recall-versus-cost tradeoff as RAG chunking.
+* **Prompt placement.** Nova's guidance matches this lesson's ordering: media blocks first, the user prompt text last, with a short numbered label (`Image 1:`, `Video 2:`) as its own text block before each file. Few-shot image exemplars go after the media in the user turn; video exemplars are not possible.
+* **System versus user instructions.** Keep persona and style in the system prompt; put task definition, instructions and output formatting in the user prompt. The Nova guide warns that with long media contexts the system prompt may not be respected, so vision-task instructions belong in the user turn. Nova also suggests placing chain-of-thought directives in the system prompt and the rest in the user prompt.
+* **Coordinates.** Nova returns bounding boxes on a 0 to 1,000 scale in both axes, to remap in post-processing, where Claude works best with absolute pixel coordinates. Ask for `[x1, y1, x2, y2]` scaled between 0 and 1,000 on Nova.
+* **Inference settings.** Nova's vision guidance suggests starting at `temperature` 0 with `topK` 1, then adjusting. Nova 2 gives per-task values instead: text extraction keeps the defaults with reasoning off, while extraction-into-JSON, object detection and video tasks use `temperature` 0, with detection and classification also keeping reasoning off. See [inference parameters](../../01-foundations/inference-parameters.md) for what these settings do.
 
 **Use it when** the answer depends on something only visible in the file: a signature, a table layout, a diagram, handwriting.
 **Avoid it when** you already have the text. Send the text. It is cheaper, and you can check it.
@@ -144,6 +153,8 @@ For the Strands and LangGraph agent loops, see the [Strands guide](../../08-fram
 - **Forgetting `format` on a document.** Bedrock does not infer it, and the request fails.
 - **No text block with a document.** The message needs a prompt about the document.
 - **Sending an S3 URI to a model that takes only bytes.** Only Nova accepts it.
+- **Expecting the system prompt to steer a long-media turn on Nova.** Its guide says system instructions may not be respected; move task and formatting instructions into the user turn.
+- **Assuming Claude-style pixel coordinates on Nova.** Nova boxes are scaled 0 to 1,000; remap them in code instead of mixing conventions.
 - **Assuming a bigger image reads better.** Past the model's limit it is resized anyway. Crop to what matters instead.
 - **Heavy compression of text.** Repeated lossy passes make small print unreadable. Inspect the image you actually send.
 - **Trusting a reading.** Counting, small print, rotated pages and low-quality scans produce confident mistakes. Validate, and ask a person where it matters.
@@ -185,5 +196,6 @@ For the Strands and LangGraph agent loops, see the [Strands guide](../../08-fram
 - [ImageBlock](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ImageBlock.html) and [DocumentBlock](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_DocumentBlock.html) - fetched 2026-12-17 (confirmed: image formats `png`, `jpeg`, `gif`, `webp`; document formats; the neutral-name recommendation).
 - [Anthropic: Vision](https://platform.claude.com/docs/en/build-with-claude/vision) - fetched 2026-12-17 (confirmed: images before text, labelling several images, 5 MB base64 per image on Bedrock and base64-only sources there, the 20-block threshold and 3,000 px advice, the visual-token formula and tier table, quality and compression guidance, limitations).
 - [Anthropic: Coordinates and bounding boxes](https://platform.claude.com/docs/en/build-with-claude/vision-coordinates) - fetched 2026-12-17 (confirmed: the resize rule used by `resized_size`, pixel coordinates over normalized ones, PDF pages rasterized on the server).
-- Nova's own vision prompting guidance was not fetched. Read the Nova user guide before you tune prompts for it.
+- [Amazon Nova: vision understanding prompting best practices](https://docs.aws.amazon.com/nova/latest/userguide/prompting-video-understanding.md) and [vision prompting techniques](https://docs.aws.amazon.com/nova/latest/userguide/prompting-vision-prompting.md) - fetched 2026-12-18 (confirmed: media-before-text placement with numbered labels as separate text blocks; system prompt for persona/style with task instructions in the user prompt and the long-media caution; few-shot image exemplars after the media; the 25 MB base64 payload limit and S3 URI option; image formats; the video format and codec table, the `three_gp` value and the Content-Type rule; 1 FPS sampling with the 960-frame rule for Nova Lite/Pro past 16 minutes and 3,200 frames for Premier; bounding boxes on a 0 to 1,000 scale; starting inference at temperature 0 with topK 1).
+- [Amazon Nova 2: prompting multimodal inputs](https://docs.aws.amazon.com/nova/latest/nova2-userguide/prompting-multimodal.html) - fetched 2026-12-18 (confirmed: user-prompt-last content order with label text blocks; system prompts optional, persona/style only; OCR, key-information-extraction and object-detection prompt templates with their recommended inference settings and reasoning guidance; per-task temperature values; the 0 to 1,000 coordinate space with remap code).
 - Visual-token estimates: run `python -m examples.m11_multimodal.multimodal_request` on 2026-12-17; the tests reproduce the vision guide's published table rows.

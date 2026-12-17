@@ -1,9 +1,24 @@
 # Prompt chaining
 
 ## 1. Why it matters for agents
+
+**In one sentence:** split the work into fixed single-job steps, check each step output in code, and pass only the validated fields to the next step.
+
 One large prompt that extracts facts, makes a decision and writes the reply asks the model to do three jobs at once. When it fails, you cannot see which job went wrong. A prompt chain splits the work into fixed steps. Each step has one job, and the application checks the output before the next step runs. This is a workflow (a path fixed in code) as opposed to an agent loop (a path the model chooses), and for tasks whose steps are known in advance it is easier to test, debug and secure.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Sequential model calls with a code gate after each step |
+| Inputs | A task whose steps are known in advance, and a schema or allowed values per step |
+| Output | A final result, or a stop that names the failed step |
+| Use when | The task splits cleanly into fixed subtasks and you want to find the failing step |
+| Skip when | One prompt already works, or the steps cannot be listed in advance |
+| Cost shape | More calls and input than one prompt; a retry repeats the step prompt plus the error |
+
 Prompt chaining breaks a task into a sequence of model calls, where each call processes the output of the previous one. Anthropic's description of the pattern adds that you can put programmatic checks, which it calls gates, on any intermediate step, and that the aim is to trade some latency for accuracy by making each call an easier task ([Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)).
 
 ```mermaid
@@ -64,6 +79,8 @@ Notes on the placeholders:
 - `{{validated_output_of_previous_step}}`: pass the checked fields, not the previous reply as free text and not the raw user message. This keeps each step's context small.
 - `{{schema_or_allowed_values}}`: a closed list or a schema, so the gate can check it with code.
 - `{{max_retries}}`: set it, and set it low (1 or 2). Unbounded retries are an unbounded bill.
+
+**Where this template sits in the full request:** each step prompt is the system or user text of its own model call, and the gate specification is application code, not prompt text. The code fills the previous step validated output into the next step input placeholder, so every step prompt keeps a stable instruction part and a varying input part.
 
 ## 4. Bad -> good
 **Bad** (one prompt, three jobs, and a refund left to the model):

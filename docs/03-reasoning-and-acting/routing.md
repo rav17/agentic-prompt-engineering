@@ -1,9 +1,24 @@
 # Routing
 
 ## 1. Why it matters for agents
+
+**In one sentence:** classify each request into one closed label behind a code gate (parses, known label, confidence threshold) and hand it to a handler with its own prompt and tools, with a fallback that never grants permission.
+
 A single agent that handles billing, delivery and account problems needs every instruction and every tool in one prompt. That prompt gets long, the tool list gets confusing, and a tool meant for one job is reachable from every other job. Routing puts a small classifier in front. It sends each request to a handler with its own focused prompt and its own short tool list. The risk is a wrong route, so the design also needs a threshold, a fallback and a rule that routing never grants permission.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A classifier, a code gate and a route table of focused handlers |
+| Inputs | Distinct label definitions, a threshold picked on labeled data, and a fallback route |
+| Output | Each request handled by the right prompt, model and tool set |
+| Use when | Request types need different prompts, tools, models or policies |
+| Skip when | One request type exists, or a short-tool-list agent already works |
+| Cost shape | One extra call per request; a wrong route is the failure mode to measure |
+
 Routing classifies an input and directs it to a specialized follow-up: a prompt, a model, a tool set or a workflow. Anthropic describes the benefit as separation of concerns, and notes that without routing, tuning a prompt for one kind of input can hurt another. It works when the categories are distinct and the classification can be done accurately, by an LLM or by a more traditional classifier. Its examples include sending different customer-service query types to different handlers, and sending easy questions to smaller models and hard ones to more capable models ([Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)).
 
 The router has four parts:
@@ -69,6 +84,8 @@ Notes on the placeholders:
 - `{{boundary_example_n}}`: use examples at the boundaries between labels, not easy ones.
 - `{{threshold}}`: tune it on labeled messages. Do not copy a number from a lesson.
 - `{{read_only_tools}}`: each route lists only the tools its handler needs. Do not list a tool that moves money.
+
+**Where this template sits in the full request:** the classifier prompt belongs to a separate, small model call - that call's system prompt, or a user message for a quick chat test - apart from every handler prompt. Each handler's prompt, model and tool list live in your route table, and only the chosen handler runs. The gate that accepts or rejects the label sits in application code, between the classifier call and the handler call.
 
 ## 4. Bad -> good
 **Bad:**

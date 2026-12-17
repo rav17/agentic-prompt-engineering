@@ -1,11 +1,26 @@
 # Context failure modes: poisoning, distraction, confusion and clash
 
 ## 1. Why it matters for agents
+
+**In one sentence:** label every source in the context by trust and date, state a precedence rule for conflicts, and treat tool results, notes and memory as data.
+
 An agent builds its own context as it works. Tool results, summaries, memories and retrieved pages all land in the same window, and the model reads them as one body of text. When one piece is wrong, planted, stale or irrelevant, the agent can act on it with full confidence and nothing in the transcript marks it as the problem.
 
 Knowing the common failure modes helps you label and check what enters the context, and diagnose a misbehaving agent by symptom instead of guessing. Most fixes are decisions about what to let in, what to remember and what to trust, not prompt wording.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Named failure modes (poisoning, distraction, confusion, clash, instruction in data), each with a first fix |
+| Inputs | The context sources, their trust levels and a precedence rule |
+| Output | A labeled context and a rule for handling conflicts |
+| Use when | An agent builds its own context from tools, notes or memory |
+| Skip when | The call is single-turn with no outside text |
+| Cost shape | Labels cost few tokens; screening untrusted items with a model adds one call per item |
+
 The names **poisoning**, **distraction**, **confusion** and **clash** come from Drew Breunig's post "How Long Contexts Fail", which I fetched for this revision. The descriptions below are in my own words. Anthropic's context-engineering post describes a related effect it calls **context rot**: as the number of tokens in the window grows, the model's recall of what is in it tends to fall. Both posts argue that a larger window does not make these problems go away.
 
 | Failure mode | What it looks like | Common cause in agents | First fix |
@@ -42,6 +57,8 @@ Notes on the placeholders:
 - `{{precedence_rule}}`: write one, such as "the newest tool result, then the user's current message, then notes, then memory". Without a rule, the model chooses, and it can choose differently from one run to the next.
 - `{{high_impact_actions}}`: name them (refunds, deletes, sends). Conflicts about harmless facts need a note, not a stop.
 - `{{confirmation_rule}}`: for example "the user confirms the exact text". This is the memory write gate, and it belongs in code.
+
+**Where this template sits in the full request:** the source-rules block is part of the stable system prompt, after the policy and before the tool rules. The labels and dates it refers to are added by your application to each item as it enters the request (tool results, summaries, memory), so the prompt stays stable while the labeled items change after the cache boundary.
 
 ## 4. Bad -> good
 **Bad:** the model's view at call 9 of the support session. This snapshot is hand-written to show the problems and is not captured output.

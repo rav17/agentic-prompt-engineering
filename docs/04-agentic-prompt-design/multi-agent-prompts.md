@@ -1,9 +1,24 @@
 # Prompts for multi-agent systems
 
 ## 1. Why it matters for agents
+
+**In one sentence:** give each agent a narrow role, send workers only a short brief, and require a small structured return that the coordinator treats as data.
+
 Splitting work across several agents adds prompts, and each prompt is a place where context can leak, bloat or get lost. A coordinator that forwards the whole conversation to every worker pays for it several times and gives each worker more than it needs. A worker that returns an essay forces the coordinator to read and re-send it. Multi-agent prompt design is mostly about three contracts: what each agent is for, what it is handed, and what it must hand back.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Three contracts (role, brief, return), with call caps enforced in code |
+| Inputs | Worker roles, briefs that carry only the facts needed, and a return schema |
+| Output | Short worker findings that a coordinator combines |
+| Use when | The pieces need different tools or permissions, parallel work or a clean context |
+| Skip when | One agent with a few tools can do the job |
+| Cost shape | At least N plus 2 model calls for N workers; briefs save far more than shared histories |
+
 Start with one agent and good tools. Add a second agent only when you can name what it buys you: a different tool set, a clean context, a different model size, or work that can run in parallel. The Strands and LangGraph guides in this library make the same point: extra agents add model calls, latency, failure modes and monitoring work.
 
 **Common shapes**
@@ -65,6 +80,8 @@ Notes on the placeholders:
 - `{{only_the_facts_this_worker_needs}}`: write it per worker. This is the line that keeps the brief short.
 - `{{finding_format}}`: define it once as a schema and use the same one for every worker where possible.
 - Do not give the worker the coordinator's credentials or the user's. Give it its own scoped access.
+
+**Where this template sits in the full request:** there are three separate prompts. The coordinator prompt is the coordinator agent system prompt, each worker prompt is that worker own system prompt, and the handoff brief is the user message the coordinator sends to a worker. Each worker runs in its own context with scoped tools, and its return is appended to the coordinator transcript, so cap the length of every return.
 
 ## 4. Bad -> good
 **Bad (coordinator prompt):**

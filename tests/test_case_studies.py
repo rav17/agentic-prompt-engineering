@@ -8,7 +8,7 @@ from evals.run_evals import load_dataset, run_variant
 from tools.token_budget import ledger_from_spec
 
 ROOT = Path(__file__).parents[1]
-CASE_STUDIES = ("retail", "helpdesk", "claims", "travel", "sre", "policy_qa")
+CASE_STUDIES = ("retail", "helpdesk", "claims", "travel", "sre", "policy_qa", "selfheal")
 
 
 @pytest.mark.parametrize("case", CASE_STUDIES)

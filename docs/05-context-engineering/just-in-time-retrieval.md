@@ -1,11 +1,26 @@
 # Just-in-time retrieval: reference by ID, not by paste
 
 ## 1. Why it matters for agents
+
+**In one sentence:** give the agent a cheap index tool and a capped fetch tool, so the window holds IDs and previews and full text arrives only when a step needs it.
+
 Tools are how an agent gets information, and tool results are the fastest way to fill a context window. A lookup that returns 58 order lines puts about 1,940 tokens into the history, and every later call pays for them again, whether or not the agent ever needs line 41.
 
 Just-in-time retrieval changes what the tool returns. The agent first sees a short index of IDs and previews, then fetches the one record it needs. The context holds references, and the full text arrives only at the moment it is used.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | An index tool returns IDs, previews and sizes, and a fetch tool returns one capped record |
+| Inputs | A large source, and previews that tell relevant records from irrelevant ones |
+| Output | A small context with cited IDs and an honest statement of what was not read |
+| Use when | The source is large and most of it is irrelevant to any one question |
+| Skip when | The whole source is small and always needed, or previews cannot discriminate |
+| Cost shape | Each fetch is another model call, but the index is far smaller than the full result |
+
 Keep lightweight references in context (IDs, file paths, saved queries, links) and load the content behind a reference with a tool when a step needs it. The course material makes the same point from the user side: you cannot paste everything, so you select what is relevant before the model sees it. The difference for agents is that the model can make that selection itself, one step at a time.
 
 A good implementation has three parts:
@@ -59,6 +74,8 @@ Notes on the placeholders:
 - `{{size_tokens}}`: showing size lets the agent weigh a 30-token record against a 3,000-token document before it fetches.
 - `{{max_fetches_per_question}}` and `{{hard_cap_chars}}`: a prompt line guides the model. Only code guarantees the limit.
 - `{{where_the_caller_identity_comes_from}}`: the authenticated request, not the conversation.
+
+**Where this template sits in the full request:** Part A, the rules block, goes in the agent system prompt after the role and before the output rules. Part B, the tool contract, is not prompt text; it specifies the search and fetch tools in the tool configuration and the code behind them, including the size caps and a caller identity that comes from the authenticated request.
 
 ## 4. Bad -> good
 **Bad:** the tool returns everything, and the prompt asks the model to cope.

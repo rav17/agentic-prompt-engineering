@@ -1,11 +1,26 @@
 # Compaction and summarization
 
 ## 1. Why it matters for agents
+
+**In one sentence:** when the history passes a size trigger, summarize the old messages around what later steps need, keep a recent tail, and verify in code that the pinned facts survived.
+
 A long-running agent keeps adding to its history. After a large tool result and a few dozen turns, most of what it re-reads on every call is old. Compaction replaces the old part with a short summary and keeps the agent running in a fresh, small context.
 
 The risk is in what the summary leaves out. A summary that drops one customer constraint or one order ID can make the agent wrong ten steps later, and nothing in the transcript shows that the fact was ever there. Good compaction has two parts: an instruction that says what must survive, and code that checks that it did.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A trigger, a summary of old messages, a verbatim tail and restored pins |
+| Inputs | A history, and a preserve list built from application state |
+| Output | A short labeled summary folded into a user message |
+| Use when | The task is long and conversational and early turns still matter |
+| Skip when | The old content is one large tool result (clear or offload it), or exact wording must survive |
+| Cost shape | One summarizer call, with savings that start on the next call |
+
 Compaction means taking a history that is getting large, asking a model to summarize it, and continuing with the summary in place of the old messages. The course material shows the same idea on a small scale: a summary only helps if you tell the model what to preserve for the task, such as "keep the numbers of people". A summary written without that guidance kept different details and lost the figures that the task needed.
 
 **Compaction versus nearby techniques**
@@ -64,6 +79,8 @@ Notes on the placeholders:
 - `{{must_keep_list}}`: this appears in the prompt as a reminder. The pins in code are the real guarantee. Build them from application state (IDs the agent has used, constraints the user stated), not from what the model remembers.
 - `{{max_words}}`: set a ceiling, and measure the real size. A 150-word cap that the model overruns is a bigger summary than you planned.
 - `{{noise_to_drop}}`: name it ("greetings and repeated confirmations"). "Be concise" does not say what to cut.
+
+**Where this template sits in the full request:** Part A, the summarizer instruction, is the prompt of a separate summarization call that receives the old messages. Part B, the settings, is code next to the compaction function. The resulting summary re-enters the main agent request as a labeled block inside the first retained user message, so message roles stay valid and the system prompt does not change.
 
 ## 4. Bad -> good
 **Bad:**

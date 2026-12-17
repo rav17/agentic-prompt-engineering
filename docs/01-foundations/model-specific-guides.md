@@ -1,9 +1,24 @@
 # Model-specific guides: Claude and Nova differences
 
 ## 1. Why it matters for agents
+
+**In one sentence:** keep one vendor-neutral task contract and one dated profile per model, run the same test set on every pair, and re-check a profile whenever the model or version changes.
+
 A prompt that works on one model can fail on another. The wording may be read more literally, the format trick may be rejected, or the request may use a setting that the other model does not accept. An agent makes this worse, because it sends many requests and often uses more than one model: a larger one to plan, a smaller one to extract. When you switch a model, move a step to a cheaper one, or upgrade to a new version, a prompt can break without any change to its text. The fix is to separate what you want from how each model is asked for it, and to test both again each time.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Two layers: a task contract that stays the same, and a model profile that records how one model wants it delivered |
+| Inputs | The contract (prompt and schema versions), vendor documentation and a regression suite |
+| Output | A dated profile per model, plus pass or fail results on the same tests |
+| Use when | You change model family or version, add a cheaper model for a step, or adopt prefill, caching or thinking |
+| Skip when | You use one model and one version and your tests already pass; do not build a compatibility layer |
+| Cost shape | Mostly maintenance; each profile also fixes the sampling and caching settings that shape per-call cost |
+
 Think of two layers.
 
 1. **The task contract.** What the step must do, in a form that does not depend on a vendor: the goal, the rules, the output schema and what to do when stuck. This is the part you wrote in [clarity and rules](./clarity-and-rules.md) and [output control](./output-control.md).
@@ -63,6 +78,8 @@ Notes on the placeholders:
 - `{{prompt_file_and_version}}`: the contract stays the same across models. If you need to change the rules for a model, record that as a different contract version, not as a hidden tweak.
 - `{{tool_failure_case}}`, `{{missing_information_case}}`, `{{injection_case}}`: agents break on these, so every profile should be tested on them.
 - Never write a model ID into the prompt text. Put it in configuration.
+
+**Where this template sits in the full request:** the profile is configuration, not prompt text. It lives beside the prompt in version control and selects request-side settings: output mode, sampling, thinking and cache checkpoints go into request fields, and the shared contract file it points to is the only part that becomes system-prompt text. Model IDs come from configuration and never from the prompt.
 
 ## 4. Bad -> good
 **Task:** an agent extracts invoice fields from an email and sends them to a payment-review tool. The team started on one model and now adds another for cost reasons.
