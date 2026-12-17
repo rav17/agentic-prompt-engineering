@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** route each step to the smallest model that passes a task-level eval, with a safe fallback and logged routes, instead of sending everything to one model.
+
 An agent often performs mixed work: routing, extraction, tool selection, summarization and complex reasoning. Sending every step to the same model can be wasteful, but selecting a cheaper model without a task-level quality comparison can cause retries or incorrect actions. Consider total workflow cost and quality, not a model's label or token rate in isolation. Keep routing rules observable and reversible.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 17 to 20: right-size the model by task, route to an appropriate model, use service tiers and batch, and consider distillation or provisioned throughput later |
+| Inputs | Labeled tasks for each stage and the candidate models available in your Region |
+| Output | A routing table with a fallback and measured quality, latency and usage |
+| Use when | An agent mixes easy and hard steps |
+| Skip when | One model already meets the bar, or a weak model would take a high-impact decision |
+| Cost shape | Retries and corrections on a cheaper model can cost more than they save |
 
 ### <a id="technique-17-right-size-the-model-by-task"></a>Technique 17 — Right-size the model by task [Bedrock]
 
@@ -56,6 +69,8 @@ Class B → {{candidate_model_b}}
 Fallback on low confidence or model error → {{safe_fallback}}
 Log: route, model alias, usage, latency, retries and eval outcome.
 ```
+
+**Where this template sits in the full request:** the routing template is application configuration and code, not a prompt. The classifier or rule runs before the main call and picks the model alias, so each route has its own request. Model IDs come from configuration, and the log records the route taken.
 
 ## 4. Bad → good
 

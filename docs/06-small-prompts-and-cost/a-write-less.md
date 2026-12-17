@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** cut repeated or vague instruction text only when a golden set shows the agent still behaves, because shorter prompts save tokens on every call but can hide a needed rule.
+
 Agent instructions and tool policies are often sent repeatedly, so duplicated or vague text compounds across a run. Removing words is useful only when the agent still follows the intended behavior. Prefer concise, atomic instructions with explicit outputs over elaborate rules that try to enumerate every case. The techniques below state a measurable hypothesis; they do not claim a universal percentage saving.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 1 to 6: short atomic instructions, rule versus example, reference by ID, remove filler, Bedrock Prompt Optimization and proportionate emphasis, each with a measurable hypothesis |
+| Inputs | The current system prompt and tool text, and a golden set |
+| Output | A shorter prompt with the same pass rate and no new lint warnings |
+| Use when | Instructions are duplicated, vague or re-sent on many calls |
+| Skip when | A cut would drop a safety rule or an exception that your tests rely on |
+| Cost shape | Saves input tokens on every call; no percentage saving is assumed |
 
 ### <a id="technique-1-short-atomic-instructions"></a>Technique 1 — Short, atomic instructions [Any]
 
@@ -93,6 +106,8 @@ Apply these constraints: {{constraints}}
 Return {{format}} with no unrelated material.
 If required information is absent, state what is missing rather than guessing.
 ```
+
+**Where this template sits in the full request:** the block is a compact task instruction. It belongs in the system prompt, where it is sent on every call, so keep it byte-stable. The source or tool result it refers to arrives later in the transcript, and the user message carries only the current request.
 
 ## 4. Bad → good
 

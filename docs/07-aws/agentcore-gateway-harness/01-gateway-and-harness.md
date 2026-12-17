@@ -4,6 +4,8 @@ This guide covers the managed tool surface and managed Harness. No gateway/harne
 
 ## 1. Why it matters for agents
 
+**In one sentence:** keep tools behind Gateway, let semantic search load only the tools a turn needs, narrow a Harness with allowedTools, and count the calls these add.
+
 An agent with many tools carries large schemas even when most tools are irrelevant to a turn. AgentCore Gateway can expose governed tools and semantic search can discover the relevant ones on demand. The managed Harness configures model, prompt, tools, memory and execution controls while running the agent loop. Both can help reduce tool/context sprawl, but they add their own calls, usage and authorization boundaries.
 
 ## 2. The technique
@@ -89,6 +91,8 @@ limits:
 ```
 
 This is a planning template, not a complete deployable Harness schema. Use current CLI/API field names for the pinned release.
+
+**Where this template sits in the full request:** the YAML is a planning template for Harness configuration and not prompt text. Tool selection, memory mode, truncation and limits are settings that wrap the agent loop, while the system prompt is a separate field of the same configuration. The page labels it illustrative, so replace it with the current Harness schema.
 
 ## 4. Bad → good
 

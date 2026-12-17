@@ -1,9 +1,24 @@
 # Tokens 101: what enters the bill
 
 ## 1. Why it matters for agents
+
+**In one sentence:** a call is billed for the whole request it carries, so count input, output, cache reads and cache writes per call and look for the part that repeats or grows.
+
 You pay for, and are limited by, the tokens a model reads and writes. The message a person types is a small part of that. In the worked example below, a user types three short messages (24 tokens, approx.) and the model reads 1,850 input tokens across 5 calls. An agent builder who only looks at the chat window will optimize the wrong thing.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A per-call ledger of input, output, cache read and cache write tokens |
+| Inputs | One captured agent run and a counting method labeled approx. or real |
+| Output | Input per call, the fixed share of all input and the largest growing part |
+| Use when | You are about to optimize cost or latency |
+| Skip when | You make one short call; a one-line count is enough |
+| Cost shape | Fixed parts are re-sent on every call, so their share grows with the number of calls |
+
 Start with four ideas.
 
 **A token is a piece of text, not a word.** A model splits text into tokens: whole short words, parts of long words, punctuation, chunks of numbers. A common rule of thumb for English is about 4 characters per token. Code, numbers, URLs and other languages often split differently. Each model family has its own tokenizer, so the same text can have different counts on different models. AWS says this about its token-counting API: counting is model-specific, and the count returned matches what would be charged for the same input ([count tokens](https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html), fetched 2026-12-13). This library's offline counter uses the 4-characters rule plus 3 tokens of overhead per message, and labels every result **approx.**
@@ -57,6 +72,8 @@ Notes on the placeholders:
 - `{{calls_per_task}}`: count model calls, not user messages. A tool call is a model call.
 - `{{fixed_share}}`: a high share points to the system prompt and tool definitions. A growing share of history points to trimming or summarizing.
 - `{{quality_check}}`: decide it before you change anything.
+
+**Where this template sits in the full request:** the worksheet is not prompt text and never goes to the model. You fill it from the usage fields of each response or from tools.token_budget, and it describes the request your application already sends.
 
 ## 4. Bad -> good
 **Bad (a common mental model):**

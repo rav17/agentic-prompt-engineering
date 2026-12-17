@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** sort every rule by what decides it and what enforces it, move enforcement to Policy or tool code, and keep only short guidance in the prompt.
+
 Every lesson in this library repeats one rule: a prompt asks, code enforces. Until now the "code" part meant your own `if` statements in each agent. Amazon Bedrock AgentCore Policy gives you a managed place for the enforcement part. It checks every tool call that passes through an AgentCore Gateway against rules you wrote, outside the agent's code, before the tool runs. That changes how you write the system prompt. You can stop spending prompt tokens on rules a gateway enforces and keep the prompt for judgment: tone, tool choice and when to ask the user.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Policy checks each tool call at the gateway against rules kept outside the agent, with default-deny |
+| Inputs | A list of rules with the cost if broken, who is harmed and what decides each |
+| Output | Each rule assigned to Policy, tool code or prompt-only guidance |
+| Use when | A rule protects money, data or messages |
+| Skip when | A miss is acceptable and the rule is only style guidance |
+| Cost shape | Moves enforcement text out of the prompt; Policy evaluates every call that passes the gateway |
 
 **What Policy is.** A policy engine stores policies. You associate the engine with one or more gateways. For every tool invocation the engine evaluates all applicable policies and allows or denies the call. It applies default-deny and forbid-wins semantics. The policies are written in Cedar, an open-source authorization language from AWS, or in Dogwood, a Cedar-compatible language that adds session-aware (temporal) and guardrail-score conditions. AWS says you can also describe rules in plain English and have the policy authoring service generate and validate Cedar from them ([Policy overview](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html)).
 
@@ -47,6 +60,8 @@ Reflected in the prompt as: {{short_guidance_or_nothing}}   (tells the agent wha
 Test: {{golden_case_that_tries_to_break_it}}
 Audit: {{log_or_metric_that_shows_a_denial}}
 ```
+
+**Where this template sits in the full request:** the worksheet is a design record and not prompt text. Its Enforced by field decides where each rule lives: as policy at the gateway, in the tool code, or as a short line in the system prompt that tells the agent what will be refused and why.
 
 ## 4. Bad → good
 

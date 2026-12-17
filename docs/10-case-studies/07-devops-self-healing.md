@@ -10,7 +10,7 @@ The baseline gives the agent every tool at once, including mutating ones, pastes
 
 ## 3. Optimized design
 
-At a glance:
+**At a glance:**
 
 | Pipeline stage | Who owns it | Guard |
 |---|---|---|

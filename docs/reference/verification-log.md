@@ -378,3 +378,20 @@ Notes on the Price List data:
 | Detection | run | The script's follow-on errors (missing paths, null reads) exposed it, and `git status` showed two tracked deletions |
 | Recovery | git and rewrite | `CONTRIBUTING.md` and `CHANGELOG.md` were restored from the committed baseline with `git restore`, then this session's edits were reapplied (Template v2 spec, case-study paragraph, and every changelog bullet). `REPOSITORY_ASSESSMENT.md` had never been committed, so it was rebuilt from the content and edits recorded earlier in this session. No other file was affected: `git status` listed no other deletions |
 | Prevention | practice | Helper functions in maintenance scripts now use verb-noun names that cannot collide with aliases, and destructive-looking names are avoided. The full suite below re-verifies the restored files through the link, structure and template tests |
+
+## Template v2 rollout to the remaining 52 pages (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Coverage before | scan | 39 of 91 ten-section pages had the v2 pieces (modules 01 to 05); the other 52 did not, and nothing enforced them |
+| Edits | read, then edit | Each of the 52 pages was read first. 45 template lessons gained the takeaway, an At a glance table where missing, and a placement note; the seven 07-aws pages with an existing topic table kept it. Six case studies gained an At a glance table; the self-healing case study already had one and its opener was changed from plain text to the bold form for consistency |
+| Honest placement notes | review | For pages whose "template" is not prompt text (cost estimates, routing tables, lifecycle YAML, design and decision records, deployment and monitoring specs, test data) the note says so and names the request part it does shape |
+| Guard test | edit and run | tests/test_lesson_v2.py now covers all ten-section pages: lessons need the takeaway, an At a glance table (either spelling) and the placement note; case studies need the table; the spacing check applies to the six-row form |
+| Encoding | check | The edit script was pure ASCII (0 non-ASCII bytes) after the earlier mojibake incident, and tests/test_doc_encoding.py still passes on every file |
+
+## Accuracy check of the v2 At a glance tables (2026-12-18)
+| Item | Method | Result |
+|---|---|---|
+| Technique ranges on the seven 06 playbook pages | compared with the page headings | All seven ranges were right (1-6, 7-8, 9-16, 17-20, 21-24, 25-33, 34-38). The descriptions were not: six summaries missed or misnamed techniques (for example technique 14 is retrieve-instead-of-stuffing, and technique 24, structured output, was missing). All seven were rewritten from the real headings |
+| Case-study figures | recomputed with `tools.token_budget` | claims, travel, SRE and policy figures matched the tool output. Retail and helpdesk had no figures, so the one-turn input and output figures from the tool were added |
+| Case-study baseline claims | compared with the naive prompt files | The retail table said the baseline treats a stored preference as permission, but its prompt says the opposite; and the helpdesk table said there was no stop for uncertain or security tickets, but its prompt sends them to a human. Both were corrected to what the prompts actually do |
+| What the tests could not catch | note | The structure and spacing tests passed throughout; they check that a table exists, not that its rows are true. Accuracy needs a read against the source page |

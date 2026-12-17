@@ -10,6 +10,17 @@ The baseline retrieves a broad set of passages, repeats the full conversation, a
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | Grounded answers from a Bedrock Knowledge Base |
+| Baseline problem | Answers confidently without evidence, with an optional citation |
+| Optimized design | Quote evidence before answering, use supported, unknown or conflict statuses, and tune the result count on a reviewed dataset |
+| Safeguards outside the prompt | Retrieval authorization and document filtering in the retrieval layer; a supported Guardrails scope on the latest user text |
+| Ledger and cost | Input 182 to 137 tokens and output 180 to 64 (approx., one turn) |
+| Evidence | Offline replay checks the output shape only; it does not measure retrieval recall or grounding |
+
 Tune `numberOfResults` against answer quality and retrieval cost, then provide concise, source-tagged passages. Instruct the agent to quote relevant evidence before summarizing, identify conflicts, and say “I don't know” when support is absent. Apply a supported Guardrails scope to the latest user text where appropriate; keep access control and document filtering in the retrieval layer.
 
 See the [optimized prompt](../../evals/prompts/case_studies/policy_qa_optimized.md) and [ledger spec](../../examples/case_studies/policy_qa_optimized.yaml). Retrieval count and Guardrails scope must be validated for the chosen API/model and current pricing.

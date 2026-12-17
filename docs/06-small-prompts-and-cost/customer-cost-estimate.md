@@ -4,6 +4,8 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** price the outcome the customer pays for, model one conversation turn by turn, and give a low, expected and high monthly range with enforced ceilings.
+
 Customers rarely reject an AI application because one prompt is long. They reject it when one of these happens:
 
 1. **The cost per resolved case is higher than the case is worth.** This often happens because the prompt, history, tools and output are larger than the task needs.
@@ -23,6 +25,17 @@ The AWS Well-Architected Generative AI Lens sets the same goals:
 - [GENCOST03-BP02](https://docs.aws.amazon.com/wellarchitected/latest/generative-ai-lens/gencost03-bp02.html) recommends a response-length limit and a minimal response scheme.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Cost per resolved outcome, a turn-by-turn input model with history growth and a monthly range |
+| Inputs | Volumes, turns, calls per turn, token sizes, a price snapshot and the non-model service usage |
+| Output | A one-page estimate with low, expected and high cases and per-conversation ceilings |
+| Use when | A customer asks what the agent will cost |
+| Skip when | You only need the token count of one prompt |
+| Cost shape | Failed attempts and retries count in the numerator; service charges beyond the model are added separately |
 
 ### Step 1: Price the unit the customer pays for
 
@@ -206,6 +219,8 @@ alerts at {{alert_thresholds}}; blocking {{on_or_off}}.
 Not included: {{exclusions}}.
 Re-check prices and usage by: {{recheck_date}}.
 ```
+
+**Where this template sits in the full request:** the estimate is a document and not prompt text. Its inputs come from the ledger tools (token_budget and cost_model) and from traces of real calls, and the ceilings it names are enforced in code around the agent loop, not by asking the model to stay cheap.
 
 ## 4. Bad → good
 

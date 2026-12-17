@@ -4,9 +4,22 @@ This lesson collects the practices that decide what a model sees in a retrieval-
 
 ## 1. Why it matters for agents
 
+**In one sentence:** most RAG failures are data problems, so work through chunking, metadata, search, layout and answer instructions in order before you rewrite the prompt.
+
 The prompt in a RAG system is mostly written by your data pipeline, not by you. Chunk boundaries decide whether a rule arrives whole or cut in half. Metadata decides whether an old version or another tenant's document can appear. The search query decides what is found, and the layout decides what the model reads first. A well-written instruction cannot repair a prompt that holds the wrong passages. Most RAG failures that look like "the model hallucinated" start earlier: the right passage was never retrieved, was cut off, was outranked by a stale copy, or sat unread in the middle of a long context. In an agent, these failures repeat on every search and every turn.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A staged checklist from deciding whether to retrieve, through ingestion, metadata and search, to answer instructions |
+| Inputs | Your documents, chunking and metadata choices and the search settings |
+| Output | Passages that carry the right text, version and tenant into the prompt |
+| Use when | A RAG answer looks like a hallucination or misses a rule |
+| Skip when | A few short stable rules fit in the system prompt |
+| Cost shape | Retrieval adds calls and latency, and passages are re-sent on each later call |
 
 Work through the stages in order. Each row says what to do and why it changes the prompt.
 
@@ -118,6 +131,8 @@ numberOfResults: {{n}}; reranker: {{model_or_none}}; minimum score: {{measured_v
 Evidence budget: {{tokens}}; freshness rule: {{newest_per_doc_id}}; ordering: {{ends_or_rank}}
 Labelled questions: {{count}}; recall@{{k}}: {{value}}; MRR: {{value}}; answer metrics: {{list}}
 ```
+
+**Where this template sits in the full request:** the instructions block belongs in the system prompt. The retrieved passages, each with a header carrying its ref, title, section and updated date, arrive in the user message or as tool results after it. Most of the other checklist stages act earlier, in ingestion and search, before any prompt is built.
 
 ## 4. Bad → good
 

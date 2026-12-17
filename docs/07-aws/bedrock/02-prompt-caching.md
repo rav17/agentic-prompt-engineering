@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** keep tool definitions and system text stable and first, put a cache checkpoint after them, and verify cache reads and writes in the usage fields.
+
 An agent often sends the same system instructions and tool schemas on every model call. Caching can reduce the cost of those repeated input tokens, especially in a multi-turn support session. It does not remove tokens from the request or guarantee a hit: design for stable prefixes, then measure cache reads and writes in actual responses. This lesson uses an original retail-support example and an offline fake so it can be run without AWS credentials.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Reuse an unchanged request prefix, in the order tools, system, messages, up to a cache checkpoint |
+| Inputs | A stable prefix above the model minimum, and a model that supports caching |
+| Output | Cache-read and cache-write usage in the response |
+| Use when | A large prefix repeats across calls, as in a multi-turn support agent |
+| Skip when | Prompts are short or mostly unique, or the prefix changes on each call |
+| Cost shape | Cache writes and reads are priced differently from ordinary input, and hits are best-effort |
 
 Prompt caching reuses an eligible, unchanged prefix of a request. With Bedrock Converse, organize content in the effective order `tools → system → messages`; keep reusable policy and tool schemas stable, and put per-request data in the latest user message. A cache checkpoint marks the prefix to retain. The minimum size and supported TTL depend on the model; a checkpoint below the minimum can be accepted without caching.
 
@@ -30,6 +43,8 @@ usage = response["usage"]
 ```
 
 Check the model's current cache minimum, fields and TTL before copying this pattern. For a one-hour checkpoint where supported, set `"ttl": "1h"`; longer TTL checkpoints must precede shorter-TTL checkpoints in the request.
+
+**Where this template sits in the full request:** the fragment is code that shows where the prefix ends. The tool specs and the stable system text form the cached prefix, the checkpoint marks its end, and the current question goes in the final user message after it.
 
 ## 4. Bad → good
 

@@ -10,6 +10,17 @@ The baseline pastes the full document and full conversation before the question,
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | Evidence extraction from long documents for a licensed reviewer |
+| Baseline problem | Pastes the whole packet and chat, then infers what likely happened |
+| Optimized design | Verbatim quotes with page or ID, a bounded evidence object passed to synthesis, and an explicit missing status |
+| Safeguards outside the prompt | A licensed reviewer decides coverage; decision_made stays false |
+| Ledger and cost | System 113 to 65 tokens and output 300 to 80 (approx., one turn) |
+| Evidence | Offline replay checks the output shape only; it does not measure extraction recall |
+
 Place the document or retrieved evidence before the final question. Anthropic's prompting guide advises this order for long inputs (about 20,000 tokens or more) and reports better quality in its own tests, which is a vendor claim. The fixture here is a short excerpt, so the ledger below shows no effect from ordering. Extract only relevant, verbatim quotations with page/section identifiers, then pass a bounded evidence object to an isolated synthesis subgraph. Summarize older discussion into a provenance-bearing note; keep the source documents retrievable by identifier. Make missing evidence explicit, and gate all coverage decisions to a human reviewer.
 
 See the [optimized prompt](../../evals/prompts/case_studies/claims_optimized.md) and [ledger spec](../../examples/case_studies/claims_optimized.yaml).

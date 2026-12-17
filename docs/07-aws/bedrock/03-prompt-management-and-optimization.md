@@ -2,6 +2,8 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** store prompts as versioned resources with variables, treat optimizer output as a draft, and promote a version only after a golden-set run with measured usage.
+
 Production agents need prompt versions that can be reviewed and reproduced. Prompt Management can store reusable prompts with variables and versions; it does not remove the tokens of values supplied at runtime. Prompt Optimization can generate candidate text but needs a quality and safety review. Keep deployment/version governance separate from prompt-token measurement.
 
 ## 2. The technique
@@ -46,6 +48,8 @@ Evaluate:
 Promotion rule:
   approve only when quality/safety pass and total usage is measured
 ```
+
+**Where this template sits in the full request:** the record is a promotion checklist. The prompt itself lives in Prompt Management as text with variables that your application fills at call time, the golden set runs against that fixed version, and the version ID is recorded in traces.
 
 ## 4. Bad → good
 

@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** decide who owns the agent loop, where the system prompt lives and how tools and identity reach the agent, and record what each choice means for your prompts.
+
 Before you can optimize a prompt, you need to know where it lives, who runs the loop around it and where its traces end up. AWS offers several ways to run an agent, and the answer differs for each. A prompt you wrote for a framework you run in Lambda is not the same artifact as a system prompt in a managed harness, or a set of stage prompts in a service that is now closed to new customers. This lesson maps the options so you can choose one on purpose and then apply the right lessons from this library.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Compare running the loop in your code, a managed Harness and a code-defined agent on Runtime |
+| Inputs | Your needs for versioning, tools, identity, enforced rules and traces |
+| Output | A design-review record naming the loop owner and the home of each prompt |
+| Use when | You are choosing where an agent runs |
+| Skip when | The platform is already fixed and documented |
+| Cost shape | Each option changes where traces end up and what you pay for beyond model tokens |
 
 **Three ways to own the agent loop**
 
@@ -63,6 +76,8 @@ User identity reaches the tools through: {{identity_mechanism_or_not_needed}}
 Traces go to: {{observability_target}}   Prompt changes are scored by: {{evaluators}}
 Blocks deliberately not used, and why: {{list}}
 ```
+
+**Where this template sits in the full request:** the record is a design-review document and not prompt text. It decides where the system prompt will live (your repository, the Harness configuration or a configuration bundle) and which rules are enforced outside the prompt, so it shapes the prompt without being part of any request.
 
 ## 4. Bad → good
 

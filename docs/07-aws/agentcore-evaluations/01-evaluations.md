@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** score sessions from the traces your agent already emits, with the same evaluator IDs in development, CI and production, and fail the gate when a score is missing.
+
 The evaluators in this library (`evals/judge.py`, `examples/m09_evaluation`) run on your laptop against scripted or captured outputs. That is the right place to start, but it leaves two gaps: scoring what the deployed agent actually did, and watching quality over time in production. Amazon Bedrock AgentCore Evaluations fills both. It scores sessions from the OpenTelemetry spans your agent already emits, with the same evaluator IDs in development, CI and production.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | On-demand, batch and online evaluation over OpenTelemetry spans, with several kinds of evaluator |
+| Inputs | Session spans, evaluator IDs and ground truth such as the expected tools |
+| Output | Scores and explanations per session, trace or tool call |
+| Use when | You must score deployed behavior, gate CI or watch production quality |
+| Skip when | Laptop-side rule checks already cover the behavior |
+| Cost shape | Evaluators that call a model add usage, and online evaluation is sampled |
 
 **Three modes, one set of evaluator IDs**
 
@@ -57,6 +70,8 @@ Evaluators and minimum scores:
 A missing or errored score: fails the gate.
 On failure: block the merge and attach the explanations to the pull request.
 ```
+
+**Where this template sits in the full request:** the gate specification is a CI configuration input and not prompt text. It names evaluator IDs and minimum scores, and quality_gate() applies it to the scores that come back, so the model never sees it. The golden sessions are captured from your own traces.
 
 ## 4. Bad → good
 

@@ -4,6 +4,8 @@ This lesson covers request shape and pre-flight token counting. It makes no AWS 
 
 ## 1. Why it matters for agents
 
+**In one sentence:** put stable instructions in the system field, set an output cap, and use CountTokens to check the input against a budget before you call the model.
+
 Bedrock Converse provides a common conversation shape for supported models, including system instructions, messages, tools and inference configuration. Agent prompts often contain context that is difficult to estimate by eye. CountTokens can report model-specific input tokens before inference, where the model and endpoint support it. Use both usage metadata and actual billing data to understand cost.
 
 ## 2. The technique
@@ -79,6 +81,8 @@ count = client.count_tokens(
 if count["inputTokens"] > configured_input_budget:
     raise ValueError("Request exceeds the configured input budget")
 ```
+
+**Where this template sits in the full request:** the fragment is code and not prompt text. It shows the request your application builds: stable instructions in the system field, the conversation in messages, an output cap in inferenceConfig, and a CountTokens preflight on the same system and messages before the real call.
 
 ## 4. Bad → good
 

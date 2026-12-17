@@ -2,9 +2,22 @@
 
 ## 1. Why it matters for agents
 
+**In one sentence:** ask for the minimum useful output in a fixed shape with a realistic cap, and turn thinking on only for the steps where a test shows it helps.
+
 An agent's response may trigger another model call, a tool or a customer-visible action. Unbounded output can add tokens and make parsing less reliable; an overly tight cap can cut off required information. Reasoning modes should be selected for the step that benefits from them, not enabled by habit. Evaluate the final task outcome together with input, output and any billed reasoning usage.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Techniques 21 to 24: constrain output shape and length, set a realistic cap, use extended or adaptive thinking selectively and use structured output |
+| Inputs | The consumer of the reply, the required fields and an unknown value |
+| Output | Short, validated replies and billed reasoning only where it pays |
+| Use when | Outputs are long, parsed by code or paired with a reasoning mode |
+| Skip when | A tight cap would cut off required fields or caveats |
+| Cost shape | Output and thinking tokens are billed as output, and a cut-off reply costs a retry |
 
 ### <a id="technique-21-constrain-output-shape-and-length"></a>Technique 21 — Constrain output shape and length [Any]
 
@@ -59,6 +72,8 @@ Use {{length_or_item_limit}} suitable for {{consumer}}.
 If evidence is insufficient, represent that as {{unknown_value}}.
 Do not omit safety-relevant caveats or source identifiers.
 ```
+
+**Where this template sits in the full request:** the block is the output contract. It goes at the end of the system prompt, or into the format of a tool result. The output cap and any thinking setting are request fields in inferenceConfig and the model request, not prompt text.
 
 ## 4. Bad → good
 

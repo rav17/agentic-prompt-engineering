@@ -1,9 +1,24 @@
 # Anatomy of an agent prompt
 
 ## 1. Why it matters for agents
+
+**In one sentence:** name the seven parts of an agent request, note who writes each one, whether it repeats on every call and whether to trust it, and you can point at the part that needs fixing.
+
 To fix, shrink or secure an agent, you have to point at the part that needs the change. An agent's request is not one prompt. It is several pieces written by different people at different times: you wrote some, the user wrote some, and tools and documents supplied the rest. Naming the pieces tells you three things about each: who wrote it, whether it repeats on every call, and whether to trust it.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | A seven-part map of one request: system prompt, tool definitions, memory, history, retrieved data, latest user message and output contract |
+| Inputs | One captured request from your agent |
+| Output | For each part: its author, whether it repeats on every call and how far to trust it |
+| Use when | Before you shrink, secure or debug an agent |
+| Skip when | A single short chat prompt with no tools or outside data |
+| Cost shape | Shows which parts are re-sent on every call, so you know where tokens are paid again |
+
 **An agent request has seven parts.**
 
 | Part | What it is | Who writes it | Sent on every call? | Trust |
@@ -84,6 +99,8 @@ Notes on the placeholders:
 - `{{who_wrote_the_input}}`: naming the author reminds the model that the input is not your voice.
 - `{{forbidden_actions}}`: what the model must never do. The application must also enforce it.
 - `{{untrusted_input}}`: put whatever you did not write here. Do not mix it into the instructions.
+
+**Where this template sits in the full request:** the first block is prompt text for one request: the instructions go in the system prompt, and the context and input blocks go in the user message, each in its own tag. The request map is a worksheet and not prompt text. You fill it from a captured request to see which of the seven parts repeats on every call.
 
 ## 4. Bad -> good
 A customer emails the shop about returning a tent. The email contains a planted instruction.

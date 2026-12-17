@@ -10,6 +10,17 @@ The baseline loads every tool schema on every turn, pastes complete log dumps in
 
 ## 3. Optimized design
 
+**At a glance:**
+
+| Aspect | In this case study |
+|---|---|
+| Focus | A large tool catalog and a bounded read-only investigation |
+| Baseline problem | Loads all 30 tools every turn, pastes full logs and keeps going until the service is fixed |
+| Optimized design | Three read-only tools, bounded excerpts with artifact IDs, and a stop at an iteration cap or timeout |
+| Safeguards outside the prompt | Mutating tools stay unavailable until an approval is recorded; iteration and time limits are enforced in code |
+| Ledger and cost | Tools 554 to 68 tokens and input 748 to 208 (approx., one turn) |
+| Evidence | Offline replay checks the output shape only; it does not measure incident resolution |
+
 Expose only the approved read-only tools for initial diagnosis, or use Gateway semantic discovery to find a small relevant subset. Offload raw logs and return a bounded excerpt plus a stable artifact ID, time range and source. Use a ReAct loop with explicit `maxIterations`, per-tool timeouts, an evidence threshold and a stop condition. Mutating tools remain unavailable until a separate approval is recorded and enforced by the tool service.
 
 See the [optimized prompt](../../evals/prompts/case_studies/sre_optimized.md) and [ledger spec](../../examples/case_studies/sre_optimized.yaml). Gateway search and tool indexing have separate charges; reducing model context may increase discovery overhead.

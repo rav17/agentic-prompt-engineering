@@ -4,9 +4,22 @@ This lesson is defensive: it teaches how to reduce the chance that user, retriev
 
 ## 1. Why it matters for agents
 
+**In one sentence:** mark outside content as untrusted with a random per-request tag, extract only the facts the task needs, and enforce permissions in code, because a prompt is not a security boundary.
+
 Agents consume text from users, documents, web pages, memory and tool results, and may have tools that change real state. Malicious or simply misleading content can masquerade as an instruction and redirect the model or request disclosure. The more authority an agent has, the greater the potential impact of a successful injection. Defense therefore combines prompt design, input filtering, trusted-tool boundaries, least privilege and adversarial evaluation.
 
 ## 2. The technique
+
+**At a glance:**
+
+| Aspect | In this lesson |
+|---|---|
+| Mechanism | Layered controls: separate instructions and data, unique delimiters, filtering, least privilege and adversarial tests |
+| Inputs | Untrusted user, document, tool and memory text |
+| Output | Extracted facts or a safe fallback, never an obeyed embedded command |
+| Use when | An agent reads text it did not write |
+| Skip when | Never skip it; the layers matter more as the agent gains authority |
+| Cost shape | Tags and filters add few tokens; a model-based screen adds a call per item |
 
 Prompt injection is untrusted content that attempts to override an agent's developer policy, induce unsafe actions or reveal confidential information. Common sources include direct user prompts, indirect instructions embedded in retrieved content, and malicious instructions returned by a tool or stored in memory.
 
@@ -44,6 +57,8 @@ If evidence is insufficient or policy conflicts, {{safe_fallback}}.
 ```
 
 Generate and insert the suffix in application code, not from user content. The strings above are an illustrative prompt template, not Bedrock Guardrails API request code.
+
+**Where this template sits in the full request:** the trusted policy sits in the system prompt, and the untrusted block goes in the user message with a random suffix that your code generates for each request and also writes into the closing tag. Because the suffix changes on every call, keep the sentence that names it in the user message and the policy text stable.
 
 ## 4. Bad → good
 
